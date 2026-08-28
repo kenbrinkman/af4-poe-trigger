@@ -21,7 +21,7 @@ BOARD
 ASSEMBLY
   Quantity          5
   Sides populated   top only
-  Unique part nos.  18
+  Unique part nos.  20
   SMD placements    17
   Through-hole      4 parts / 44 joints:
                       J1  DC jack        3 terminals + 2 shield tabs
