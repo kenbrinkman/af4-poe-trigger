@@ -111,7 +111,7 @@ truth**. The ESPHome Device Builder (Docker on the Unraid server, port 6052)
 holds its own copy — paste changes there manually, then Install → Wirelessly.
 First flash was USB via web.esphome.io (factory .bin); everything since is OTA
 (enclosure has no USB cutout). IP [lan-ip] reserved in OPNsense dnsmasq
-against Ethernet MAC `xx:xx:xx:xx:xx:D7`.
+against Ethernet MAC `xx:xx:xx:xx:xx:C3`.
 
 **Helpers + automation (HA):**
 
