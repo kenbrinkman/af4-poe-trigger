@@ -22,6 +22,22 @@ REV D CHANGE OF SHAPE
   open air under them) to a panel-mount jack in the +X wall. The old J1
   penetration is gone and the wall is solid there. See §A4.
 
+2026-10-09 — ONE SCRIPT, TWO BOARDS (BOARD_REV)
+  rev F of the hat puts J1 right: the barrel jack faces outward, its mouth at
+  the board's right-hand edge. A rev F board therefore needs the J1 wall hole
+  back and has no use for the panel jack or the tie post.
+    BOARD_REV = "F"  (the default)  case for a rev F board, as anyone ordering
+                     the PCB today receives it. Exports aF4-trigger-case-revF.*
+    BOARD_REV = "E"  (AF4_BOARD_REV=E)  the case exactly as described above,
+                     for the five fabricated rev E boards - the installed
+                     unit. Exports aF4-trigger-case.*, unchanged.
+  The LID is the same part for both; nothing on it depends on J1.
+  In rev F the J1 and J2 datums are still typed below, because
+  verify_enclosure.py reads them without OCP - but this script now checks
+  every one of them against the manufacturer's STEP model placed where the
+  board file puts it (pcb/check_jacks.py), and tests real plug solids against
+  the real jack solids and the case. See §15.
+
 COORDINATE NOTE
   The hat is designed in KiCad with +Y running the other way. Enclosure Y is the
   negative of the hat's KiCad Y:  enclosure_y = -kicad_y.
@@ -42,7 +58,7 @@ MEASURED FACTS
   easily". It was wrong by ~7 mm, and it left the cap 0.78 mm INTO the hat.
   The hat was raised 1.5 mm (HAT_LIFT) to fix it. See §6.3 of the master ref.
 """
-import math
+import math, os, sys
 import numpy as np
 from OCP.gp import gp_Pnt, gp_Vec, gp_Dir, gp_Ax2, gp_Trsf, gp_Ax1
 from OCP.BRepPrimAPI import (BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder,
@@ -83,6 +99,12 @@ from OCP.GProp import GProp_GProps
 from OCP.BRepGProp import BRepGProp
 
 # ============================================================ parameters
+import os
+# Which hat is going in the box. "F" = J1 faces outward (board jack through the
+# wall). "E" = the fabricated rev E boards, J1 dead, 12 V on a panel jack.
+BOARD_REV = os.environ.get("AF4_BOARD_REV", "F").upper()
+assert BOARD_REV in ("E", "F"), "AF4_BOARD_REV must be E or F"
+
 WALL, FLOOR, LID_T = 3.0, 2.4, 3.0
 
 # --- the hat, in enclosure coordinates -------------------------------------
@@ -128,6 +150,21 @@ J1_OLD_Y, J1_OLD_AXIS_Z, J1_OLD_HOLE_D = -116.56, HAT_TOP + 3.60, 7.4
 # would have fouled the wall even had the jack faced outward. A second datum
 # taken by hand rather than from the part, same family as the 4.40 mm UEXT
 # height. Rev F takes it from the model.
+
+# rev F ONLY: J1 faces outward and mates through the +X wall. Axis and mouth
+# are CUI's STEP model placed by the board file (kicad J1 at 135.80, 112.00,
+# rot 90): axis at footprint-local x -3.19 and 3.60 above the board, mouth at
+# local y +10.32. Typed here for verify_enclosure.py; checked against the
+# model below, every run. J2's three numbers above get the same treatment.
+J1_Y, J1_AXIS_Z = -115.19, HAT_TOP + 3.60
+J1_MOUTH_X = 146.12                         # 0.03 inside the hat's right edge
+J1_HOLE_D = 7.4          # passes the 5.5 mm plug barrel, blocks the plug body
+# Outside recess for the plug's moulded body, so the barrel is not spent on
+# 3 mm of wall. A Ø13 counterbore would break out of the wall's top rim by
+# 0.8 mm at this height, so it is drawn as what it is: a U, open upward.
+J1_CBORE_D, J1_CBORE_T = 13.0, 1.8
+PLUG_BARREL_L = 9.5      # standard 5.5 mm barrel plug: barrel length
+PLUG_BODY_D = 11.0       # ... and the largest moulded body the recess takes
 
 # --- interior -------------------------------------------------------------
 IX0 = 87.50                              # 1.65 clear of the hat's left edge
@@ -472,20 +509,29 @@ case = cut(case, box(104.5, IY0 - WG_D, 14.8, 113.9, IY0 + 0.01, 17.0))
 # absent — see the 2026-09-18 change note at the top of this file.
 case = cut(case, teardrop_x(J2_Y, J2_AXIS_Z, IX1 - 1, OX1 + 1, J2_HOLE_D))
 
-# +X wall: the 12 V panel jack. A D-hole keyed to the barrel's flat, FLAT UP:
-# bore it round, then put the wall back above the flat plane. Flat up means the
-# roof is a flat bridge, so this hole wants no teardrop.
-case = cut(case, cyl_x(PJ_Y, PJ_AXIS_Z, IX1 - 1, (OX1 - IX1) + 2, PJ_HOLE_D))
-_fy = PJ_HOLE_D / 2 + 0.50
-case = fuse(case, box(IX1, PJ_Y - _fy, PJ_AXIS_Z + PJ_FLAT_Z,
-                      OX1, PJ_Y + _fy, PJ_AXIS_Z + _fy))
+if BOARD_REV == "E":
+    # +X wall: the 12 V panel jack. A D-hole keyed to the barrel's flat, FLAT UP:
+    # bore it round, then put the wall back above the flat plane. Flat up means the
+    # roof is a flat bridge, so this hole wants no teardrop.
+    case = cut(case, cyl_x(PJ_Y, PJ_AXIS_Z, IX1 - 1, (OX1 - IX1) + 2, PJ_HOLE_D))
+    _fy = PJ_HOLE_D / 2 + 0.50
+    case = fuse(case, box(IX1, PJ_Y - _fy, PJ_AXIS_Z + PJ_FLAT_Z,
+                          OX1, PJ_Y + _fy, PJ_AXIS_Z + _fy))
 
-# cable tie post on the floor, between the panel jack and the hat
-case = fuse(case, box(TIE_X - TIE_T / 2, TIE_Y - TIE_W / 2, IZ0,
-                      TIE_X + TIE_T / 2, TIE_Y + TIE_W / 2, IZ0 + TIE_H))
-case = cut(case, box(TIE_X - TIE_T, TIE_Y - TIE_SLOT_W / 2, IZ0 + TIE_SLOT_Z,
-                     TIE_X + TIE_T, TIE_Y + TIE_SLOT_W / 2,
-                     IZ0 + TIE_SLOT_Z + TIE_SLOT_H))
+    # cable tie post on the floor, between the panel jack and the hat
+    case = fuse(case, box(TIE_X - TIE_T / 2, TIE_Y - TIE_W / 2, IZ0,
+                          TIE_X + TIE_T / 2, TIE_Y + TIE_W / 2, IZ0 + TIE_H))
+    case = cut(case, box(TIE_X - TIE_T, TIE_Y - TIE_SLOT_W / 2, IZ0 + TIE_SLOT_Z,
+                         TIE_X + TIE_T, TIE_Y + TIE_SLOT_W / 2,
+                         IZ0 + TIE_SLOT_Z + TIE_SLOT_H))
+else:
+    # +X wall: the hat's own barrel jack. A round through-hole for the plug
+    # barrel, and the U-shaped outside recess for the plug body. The hole's
+    # roof is a 7.4 mm bridge in what is by then a 1.2 mm wall: no teardrop.
+    case = cut(case, cyl_x(J1_Y, J1_AXIS_Z, IX1 - 1, (OX1 - IX1) + 2, J1_HOLE_D))
+    case = cut(case, cyl_x(J1_Y, J1_AXIS_Z, OX1 - J1_CBORE_T, J1_CBORE_T + 1, J1_CBORE_D))
+    case = cut(case, box(OX1 - J1_CBORE_T, J1_Y - J1_CBORE_D / 2, J1_AXIS_Z,
+                         OX1 + 1, J1_Y + J1_CBORE_D / 2, IZ1 + 1))
 
 # ESP32 board standoffs (top z=0), M2 pilots
 for bx, by in BOSSES_BOARD:
@@ -552,13 +598,14 @@ def clear(name, got, want, unit="mm"):
     print("  [%s] %-42s %7.2f %s (want >= %.2f)" % (ok, name, got, unit, want))
     return got >= want
 
-print("rev D enclosure — geometry checks")
+print("rev D enclosure — geometry checks — for a rev %s hat" % BOARD_REV)
 ok = True
 ok &= clear("hat left edge to interior wall", HAT_X0 - IX0, 1.0)
 ok &= clear("hat right edge to interior wall", IX1 - HAT_X1, 0.3)
 ok &= clear("hat front edge to interior wall", HAT_Y0 - IY0, 1.0)
 ok &= clear("hat back edge to interior wall", IY1 - HAT_Y1, 1.0)
-ok &= clear("dead J1 crown to lid underside", IZ1 - (HAT_TOP + J1_BODY_H), 1.0)
+ok &= clear("%sJ1 crown to lid underside" % ("dead " if BOARD_REV == "E" else ""),
+            IZ1 - (HAT_TOP + J1_BODY_H), 1.0)
 ok &= clear("hat underside pins to ESP32 top", (HAT_Z - HAT_PIN_DROP) - 1.578, 2.0)
 # Measured tall parts vs the hat's bare underside. Nothing on the hat hangs
 # below its underside over the ESP32: J3/J4 pins solder on the top face, and the
@@ -574,30 +621,38 @@ for bx, by in BOSSES_HAT:
                 bx - HAT_BOSS_D / 2 - 118.15, 0.5)
 ok &= clear("J2 nose recess inside outer face", OX1 - J2_NOSE_X, 0.5)
 
-# --- 12 V panel jack --------------------------------------------------------
-if not PJ_DIMS_VERIFIED:
-    print("  [WARN] panel jack dimensions are PLACEHOLDERS — measure the part,"
-          " set PJ_DIMS_VERIFIED, re-run, then print")
+# --- 12 V panel jack (rev E boards only) ------------------------------------
+if BOARD_REV == "E":
+    if not PJ_DIMS_VERIFIED:
+        print("  [WARN] panel jack dimensions are PLACEHOLDERS — measure the part,"
+              " set PJ_DIMS_VERIFIED, re-run, then print")
+    else:
+        print("  [note] panel jack: barrel, flat and nut are calipered; thread and"
+              " overall length are from the vendor drawing; flange and body"
+              " diameters are assumed upper bounds (see the PJ_ block)")
+    ok &= clear("panel jack thread past the wall and nut",
+                PJ_THREAD_L - (WALL + PJ_NUT_T), 0.50)
+    ok &= clear("wall left under the jack flange", WALL, 2.00)
+    ok &= clear("D-hole flat leaves a real key", PJ_HOLE_D / 2 - PJ_FLAT_Z, 0.50)
+    ok &= clear("flange covers the D-hole", (PJ_FLANGE_D - PJ_HOLE_D) / 2, 1.00)
+    ok &= clear("panel jack to hat near edge", HAT_Y0 - (PJ_Y + PJ_ENV_D / 2), 2.00)
+    ok &= clear("panel jack to the -Y lid boss",
+                (PJ_Y - PJ_ENV_D / 2) - (IY0 + LB_IN + LID_BOSS_D / 2), 2.00)
+    ok &= clear("panel jack body above the floor",
+                (PJ_AXIS_Z - PJ_BODY_D / 2) - IZ0, 2.00)
+    ok &= clear("panel jack body under the hat plane",
+                HAT_Z - (PJ_AXIS_Z + PJ_BODY_D / 2), 0.00)
+    ok &= clear("panel jack body clear of the ESP32 edge",
+                (IX1 - PJ_BODY_L) - 118.15, 2.00)
+    ok &= clear("tie post clear of the jack body",
+                (TIE_Y - TIE_W / 2) - (PJ_Y + PJ_BODY_D / 2), 0.50)
 else:
-    print("  [note] panel jack: barrel, flat and nut are calipered; thread and"
-          " overall length are from the vendor drawing; flange and body"
-          " diameters are assumed upper bounds (see the PJ_ block)")
-ok &= clear("panel jack thread past the wall and nut",
-            PJ_THREAD_L - (WALL + PJ_NUT_T), 0.50)
-ok &= clear("wall left under the jack flange", WALL, 2.00)
-ok &= clear("D-hole flat leaves a real key", PJ_HOLE_D / 2 - PJ_FLAT_Z, 0.50)
-ok &= clear("flange covers the D-hole", (PJ_FLANGE_D - PJ_HOLE_D) / 2, 1.00)
-ok &= clear("panel jack to hat near edge", HAT_Y0 - (PJ_Y + PJ_ENV_D / 2), 2.00)
-ok &= clear("panel jack to the -Y lid boss",
-            (PJ_Y - PJ_ENV_D / 2) - (IY0 + LB_IN + LID_BOSS_D / 2), 2.00)
-ok &= clear("panel jack body above the floor",
-            (PJ_AXIS_Z - PJ_BODY_D / 2) - IZ0, 2.00)
-ok &= clear("panel jack body under the hat plane",
-            HAT_Z - (PJ_AXIS_Z + PJ_BODY_D / 2), 0.00)
-ok &= clear("panel jack body clear of the ESP32 edge",
-            (IX1 - PJ_BODY_L) - 118.15, 2.00)
-ok &= clear("tie post clear of the jack body",
-            (TIE_Y - TIE_W / 2) - (PJ_Y + PJ_BODY_D / 2), 0.50)
+    ok &= clear("J1 hole roof to the top of the wall",
+                IZ1 - (J1_AXIS_Z + J1_HOLE_D / 2), 1.5)
+    ok &= clear("wall left behind the J1 plug recess", WALL - J1_CBORE_T, 1.0)
+    ok &= clear("J1 hole passes the plug barrel, radial", (J1_HOLE_D - 5.5) / 2, 0.5)
+    ok &= clear("J1 plug recess to the +Y lid boss",
+                (IY1 - LB_IN - LID_BOSS_D / 2) - (J1_Y + J1_CBORE_D / 2), 2.0)
 
 # --- light pipes -----------------------------------------------------------
 PIPE_SEAT_Z = IZ1 + LID_T - LED_APERTURE_T      # the land the rod seats on
@@ -683,25 +738,83 @@ print("  [%s] light pipes intersect hat PCB       %8.3f mm3 (want 0)"
 print("  [%s] light pipes intersect ESP32 PCB     %8.3f mm3 (want 0)"
       % ("OK " if v5 < 1e-6 else "FAIL", v5))
 
-# The panel jack's body is the one solid this case now has to make room for
-# that no earlier revision had. Test it the way the light pipes are tested:
-# as a solid, against every other solid in the box.
-pj_body = cyl_x(PJ_Y, PJ_AXIS_Z, IX1 - PJ_BODY_L, PJ_BODY_L, PJ_BODY_D)
-furniture = None
-for bx, by, zb in LID_BOSSES:
-    f_ = cyl_z(bx, by, zb, IZ1 - zb, LID_BOSS_D)
-    furniture = f_ if furniture is None else fuse(furniture, f_)
-for bx, by in BOSSES_HAT:                       # boss plus its gusset foot
-    furniture = fuse(furniture, cyl_z(bx, by, IZ0, HAT_Z - IZ0, HAT_BOSS_D + 6.0))
-for bx, by in BOSSES_BOARD:
-    furniture = fuse(furniture, cyl_z(bx, by, IZ0, -IZ0, 6.0))
-furniture = fuse(furniture, box(TIE_X - TIE_T / 2, TIE_Y - TIE_W / 2, IZ0,
-                                TIE_X + TIE_T / 2, TIE_Y + TIE_W / 2, IZ0 + TIE_H))
-for _nm, _other in (("hat envelope", hat_env), ("ESP32 envelope", esp_env),
-                    ("lid volume", lid_env), ("case furniture", furniture)):
-    _v = volume(common(pj_body, _other))
-    print("  [%s] panel jack body vs %-16s %8.3f mm3 (want 0)"
-          % ("OK " if _v < 1e-6 else "FAIL", _nm, _v))
+if BOARD_REV == "E":
+    # The panel jack's body is the one solid this case now has to make room for
+    # that no earlier revision had. Test it the way the light pipes are tested:
+    # as a solid, against every other solid in the box.
+    pj_body = cyl_x(PJ_Y, PJ_AXIS_Z, IX1 - PJ_BODY_L, PJ_BODY_L, PJ_BODY_D)
+    furniture = None
+    for bx, by, zb in LID_BOSSES:
+        f_ = cyl_z(bx, by, zb, IZ1 - zb, LID_BOSS_D)
+        furniture = f_ if furniture is None else fuse(furniture, f_)
+    for bx, by in BOSSES_HAT:                       # boss plus its gusset foot
+        furniture = fuse(furniture, cyl_z(bx, by, IZ0, HAT_Z - IZ0, HAT_BOSS_D + 6.0))
+    for bx, by in BOSSES_BOARD:
+        furniture = fuse(furniture, cyl_z(bx, by, IZ0, -IZ0, 6.0))
+    furniture = fuse(furniture, box(TIE_X - TIE_T / 2, TIE_Y - TIE_W / 2, IZ0,
+                                    TIE_X + TIE_T / 2, TIE_Y + TIE_W / 2, IZ0 + TIE_H))
+    for _nm, _other in (("hat envelope", hat_env), ("ESP32 envelope", esp_env),
+                        ("lid volume", lid_env), ("case furniture", furniture)):
+        _v = volume(common(pj_body, _other))
+        print("  [%s] panel jack body vs %-16s %8.3f mm3 (want 0)"
+              % ("OK " if _v < 1e-6 else "FAIL", _nm, _v))
+else:
+    # ---- rev F: the jacks themselves, from the manufacturer's models -------
+    # Everything above this line knows J1 and J2 only as typed numbers. From
+    # here down they are the vendor STEP solids, placed where the board file
+    # places them, and the plugs are solids too. Each test below fails for a
+    # jack that is rotated, shifted, or facing the wrong way - the fault that
+    # got past three "checks" on rev E (§A4).
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                    "..", "..", "pcb"))
+    import check_jacks as cj
+    edge_x, jacks = cj.placed_jacks()
+    solids = {}
+    for ref, j in jacks.items():
+        solids[ref] = translate(j["solid"], 0, 0, HAT_TOP)
+    def same(name, typed, model, tol=0.02):
+        global ok
+        good = abs(typed - model) <= tol
+        ok &= good
+        print("  [%s] %-42s typed %8.3f, model %8.3f" % ("OK " if good else "FAIL", name, typed, model))
+    same("hat right edge = board file's Edge.Cuts", HAT_X1, edge_x)
+    same("J1 axis y vs CUI model on the board", J1_Y, jacks["J1"]["axis_y"])
+    same("J1 axis z vs CUI model on the board", J1_AXIS_Z, HAT_TOP + jacks["J1"]["axis_z"])
+    same("J1 mouth x vs CUI model on the board", J1_MOUTH_X, jacks["J1"]["x1"])
+    same("J1 body height vs CUI model", J1_BODY_H, jacks["J1"]["z1"], 0.05)
+    same("J2 axis y vs CUI model on the board", J2_Y, jacks["J2"]["axis_y"])
+    same("J2 axis z vs CUI model on the board", J2_AXIS_Z, HAT_TOP + jacks["J2"]["axis_z"])
+    same("J2 nose x vs CUI model on the board", J2_NOSE_X, jacks["J2"]["x1"])
+
+    def zero(name, a_, b_, want_zero=True):
+        global ok
+        v = volume(common(a_, b_))
+        good = (v < 0.05) if want_zero else (v > 5.0)
+        ok &= good
+        print("  [%s] %-42s %8.3f mm3 (want %s)"
+              % ("OK " if good else "FAIL", name, v, "0" if want_zero else "> 5"))
+    lid_full = lid
+    for ref in ("J1", "J2"):
+        zero("%s body vs the case" % ref, solids[ref], case)
+        zero("%s body vs the lid, lips included" % ref, solids[ref], lid_full)
+    # J1: the barrel seats when the plug body meets the floor of the recess
+    seat_x = OX1 - J1_CBORE_T
+    y1, z1 = jacks["J1"]["axis_y"], HAT_TOP + jacks["J1"]["axis_z"]
+    barrel = cj.plug_solid("J1", y1, z1, seat_x - PLUG_BARREL_L, seat_x)
+    body = cyl_x(y1, z1, seat_x, 15.0, PLUG_BODY_D)
+    zero("J1 plug barrel vs the jack", barrel, solids["J1"])
+    zero("J1 plug barrel vs the case", barrel, case)
+    zero("J1 plug body (%.0f mm) vs the case" % PLUG_BODY_D, body, case)
+    wrong = cj.plug_solid("J1", y1, z1, jacks["J1"]["x0"] + 9.0, jacks["J1"]["x0"] - 5.0)
+    zero("control: J1 plug from the inboard side", wrong, solids["J1"], want_zero=False)
+    ok &= clear("J1 plug engagement in the jack",
+                PLUG_BARREL_L - (seat_x - jacks["J1"]["x1"]), 6.0)
+    # J2: a 3.5 mm plug from outside the case, as deep as CUI's model has a bore
+    y2, z2 = jacks["J2"]["axis_y"], HAT_TOP + jacks["J2"]["axis_z"]
+    pin = cj.plug_solid("J2", y2, z2, jacks["J2"]["x1"] - cj.PLUGS["J2"]["reach"], OX1 + 5.0)
+    zero("J2 plug vs the jack", pin, solids["J2"])
+    zero("J2 plug vs the case", pin, case)
+    print("  all rev F jack checks pass" if ok else "  *** CHECKS FAILED ***")
 
 print("case volume cm3:", round(volume(case) / 1000, 1),
       " lid:", round(volume(lid) / 1000, 1))
@@ -711,7 +824,10 @@ print("external: %.1f x %.1f x %.1f mm"
       % (OX1 - OX0, OY1 - OY0, (IZ1 + LID_T) - OZ0))
 
 # ============================================================ export
-write_step(case, "af4_case_inframe.step")
+if not ok:
+    raise SystemExit("checks failed - nothing exported")
+SUFFIX = "" if BOARD_REV == "E" else "-revF"
+write_step(case, "af4_case_inframe%s.step" % SUFFIX.replace("-", "_"))
 write_step(lid, "af4_lid_inframe.step")
 
 case_p = translate(case, -OX0, -OY0, -OZ0)
@@ -719,8 +835,8 @@ lid_p = rot_x180(lid)
 b = bbox(lid_p)
 lid_p = translate(lid_p, -b[0], -b[1], -b[2])
 
-write_stl(case_p, "aF4-trigger-case.stl")
+write_stl(case_p, "aF4-trigger-case%s.stl" % SUFFIX)
 write_stl(lid_p, "aF4-trigger-lid.stl")
-write_step(case_p, "aF4-trigger-case.step")
+write_step(case_p, "aF4-trigger-case%s.step" % SUFFIX)
 write_step(lid_p, "aF4-trigger-lid.step")
-print("exports done")
+print("exports done: aF4-trigger-case%s.stl/.step + the lid (same part for both board revs)" % SUFFIX)

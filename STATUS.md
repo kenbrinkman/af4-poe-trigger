@@ -1,138 +1,106 @@
 # STATUS — aF4 PoE Trigger
 
-**Rewritten 2026-09-19.** The only live-status document in this project. Rewrite it;
+**Rewritten 2026-10-09.** The only live-status document in this project. Rewrite it;
 never append to it. If it passes ~120 lines, something in it belongs in `aF4-MASTER-REFERENCE.md`.
 
 ## Phase
 
-**🟢 Commissioning passed, end to end. 6.1 through 6.8, every check, against the real feeder.**
-The trigger circuit has now been *measured* rather than argued, and it has driven an actual aF4.
-Items 12, 15, 25 and 29 are closed. → §12
+**🟢 LIVE and feeding.** The installed unit — a **rev E** board with the panel-jack repair — has
+run since 2026-09-18 and Kenny reports it has worked perfectly. Read from Home Assistant
+2026-10-09: schedule on, both automations on, `counter.reef_af4_feeds_today` counting confirmed
+feeds every day of the ten the recorder still holds, **4 of 4 on each of 10-06, 10-07 and 10-08**.
 
-**🟢 The reef system is plumbed and running** — confirmed by Kenny, return pump at 142 W. That
-retires the longest-standing item in this project and satisfies the scheduled-feed automation's
-return-pump interlock. **Go-live is no longer gated on anything but closing the case.** → §12.3
-
-**🟢 The retired ESP32 is erased** — full chip, verified by read-back. Item 30 and the LAN hazard
-close together; the bare board is stock silicon now and all it still wants is a label. → §13
-
-**🟢 LIVE. The case is closed, wall-mounted above the sump, and the schedule is on** — Kenny
-enabled `input_boolean.reef_af4_schedule_enabled` at **2026-09-18 23:26**, and the board has been
-up continuously since 23:18 at `[lan-ip]`. Item 27 is closed. **The first fully automated feed
-is 13:30 on 2026-09-19** — nothing has yet run unattended end to end. → §14
+**🟡 Rev F exists in the repo and has never been built.** It is the board a stranger can order:
+J1 facing outward, J3/J4 on the back face in the fab data, the silkscreen corrected, and a case
+with the J1 hole to match. Verified against KiCad 9 DRC and the manufacturer's 3D models —
+**not against a fabricated board.** → §15
 
 | | |
 |---|---|
-| Board + hat | **Assembled, commissioned and installed.** Case closed and wall-mounted 2026-09-18; both jack noses through the wall, both PoE pipes lit, D5 dark at rest |
-| ESP32 | **Online at [lan-ip]**, adopted in HA, all seven entity IDs intact. Ethernet MAC `xx:xx:xx:xx:xx:C3` |
-| Firmware | **Complete.** Build `2026-09-18 18:07:52`, config hash `0xd4f82693`. OTA path proven |
-| Credentials | ✅ All three rotated and verified |
-| 12 V wiring | ✅ **Polarity confirmed by meter** — black tail → TP4 a dead short, red → TP4 open. **Red is +12 V** |
-| Enclosure | **Finished and mounted.** Lid on, four screws, light pipes fitted and lit. Item 27 closed |
-| HA software | **Complete**, re-verified against the live instance 2026-09-18 |
-| Go-live | ✅ **ON since 2026-09-18 23:26.** Both automations armed. Schedule stands at **2/day, 13:30 and 20:30** |
+| Installed board | **Rev E**, commissioned 6.1–6.8 (§12), case closed and wall-mounted (§14). J1 dead, 12 V on the DC-099 panel jack (§A4) |
+| ESP32 / firmware | Online at `[lan-ip]` as of 09-19; firmware build `2026-09-18 18:07:52`. Not re-read today |
+| HA | Schedule **on**. `input_number.reef_af4_feeds_per_day` = **4** (it was 2 at go-live). Slot 1 = 11:30, slot 2 = 14:55 |
+| **Rev F board** | `pcb/af4-trigger-hat.kicad_pcb`, `pcb/af4-trigger-hat-rev-F-GERBERS.zip`, BOM and centroid `.xlsx`. DRC 0 errors / 0 unconnected; `check_jacks.py` passes — and fails on rev E, as it must |
+| **Rev F case** | `hardware/enclosure/aF4-trigger-case-revF.stl`. All script checks and `verify_enclosure.py` pass. **Unprinted.** Lid is the existing lid |
+| Rev E record | Frozen: `pcb/af4-trigger-hat-rev-E-*.zip`, `pcb/af4-trigger-hat-backups/af4-trigger-hat-rev-E-as-fabricated.kicad_pcb`, `hardware/enclosure/aF4-trigger-case.stl` |
 
-**Nothing is on order and nothing is waiting.**
-
-1. **Watch the 13:30 feed on 2026-09-19** — the first unattended one. It passes when
-   `counter.reef_af4_feeds_today` reads 1 and the lockout raises; the counter increments only on a
-   *confirmed* pulse, so a stuck 0 is the signal, not a silent success. → §12.4
-2. **Nothing else is gated.** Items 26, 24, 20, 22, 14, 18 and the bench leftovers are all
-   improvements to a running system.
-
-## What 6.1–6.8 measured
-
-**6.2 = 11.4 V · 6.3 = 10.37 V · 6.4 = 0 V, D5 dark · 6.5 = 10.37 V held 20 s, clean edge ·
-6.6 = 310.007 s then 310.013 s · 6.7 link solid · 6.8 the unit fed.** Three of those carry more
-than a pass — 6.2 landed on its *predicted* value and would have failed the pre-09-01 band, 6.3
-proves R4/R5 by measurement because the LM1117 was not in dropout, and 6.4 is the first hardware
-proof of the GPIO32 decision. **§12.2 says what each one settles**; 6.5's clean falling edge also
-answers bench item **A6** for free.
+**Nothing is on order and nothing is waiting.** Rev F is ready to order whenever anyone wants a
+board; ordering it is the only test it has not had.
 
 ## What you may trust
 
-- **Every number above**, and the polarity behind them. This is the first evidence in the project
-  that is measurement rather than inference.
-- **The build board end to end**: online, adopted, entity IDs intact, OTA path proven, all four
-  consumers resolving. Re-checked 09-19: seven entities, no `_2`, online at `[lan-ip]`.
-- **That the retired board carries nothing** — erased, and verified at five offsets. → §13
-- **That the 23:45 "missed feed(s)" alert on 09-18 was correct and is spent.** The backstop
-  counts the day's due slots whole; the schedule went on at 23:26, after both had passed. It
-  cannot recur on a day that starts with the toggle already on. → §14.1
-- **D3 and D5 are the right way round** — on the build board. Item 25 closed at 6.1 and 6.5.
-- **The reef is running.** Return pump 142.245 W against a 10 W threshold.
-- **A manual feed leaves no trace in `counter.reef_af4_feeds_today`** — by design; it stayed at 0
-  through both of tonight's feeds, and that is not a missing count. **Case work is also silent:**
-  both watchdog branches are gated on the schedule toggle. → §12.4
-- **The Device Builder YAML is byte-identical** to `firmware/af4-feeder.yaml`, and **the lid
-  needs no reprint** — both verified byte-for-byte 2026-09-18.
-- **The enclosure at its new geometry** — all checks re-run on the Mac 2026-09-18. 65.2 × 117.0 × 39.9 mm.
+- **The installed unit, and every number in §12.** Unchanged by anything done on 2026-10-09.
+- **That the installed case is untouched by the rev F work.** The enclosure script in
+  `AF4_BOARD_REV=E` mode reproduces both committed STLs byte for byte. → §15.1
+- **That rev F differs from the fabricated board only where intended** — J1, the `+12V_RAW`
+  track, the J3/J4 layer, three strings — by a pad-by-pad `pcbnew` diff. The one unasked-for
+  difference is KiCad 9's slightly larger C2 pads. → §15.1
+- **That rev F's jacks face outward**, to the extent CUI's STEP models are right: a plug solid
+  goes into each from outside the board edge with zero interference, and the same test fails on
+  the rev E board file. Both jacks' wall-hole datums now come from those models. → §15.2
+- **That item 24's cause is fixed in rev F** — the socket face is in the copper layer, the
+  centroid, the fab note and the silkscreen.
+- **The board scripts run on the Mac under KiCad 9.** `gen_pcb.py` → `post.py` →
+  `check_jacks.py` → `make_package.py`. → §15.3
 
 ## What you may not trust
 
-- ⚠️ **That the aF4's internal schedule resumes when the link cable comes out.** Both vendor
-  guides describe only the *connected* state. This project assumed the override direction
-  backwards once already — do not assume the reverse. **Verify on the unit.** → item 31
-- ⚠️ **Only the build board is proven.** The other four are uninspected (item 26): D3/D5 untested,
-  ten J3 joints ungraded, pin-10 excess solder on every board.
-- **The 0.72 mm cap clearance is still calculated**, not measured — the stack assembles and the fit
-  is good, but no feeler gauge has been on that gap. **Four `PJ_*` values remain uncalipered**, and
-  none of them shapes the printed hole or gates a check.
-- **Silkscreen reads "10.4V 10s pulse"** — wrong, unfixable on this run. The enclosure scripts run
-  only on the Mac (§9.2), and **`gen_pcb.py` / `make_package.py` are un-rerun under KiCad 9.**
+- ⚠️ **That rev F works.** No board has been made. Rev E passed everything it was checked
+  against too. The first order must have its assembly-sample photographs checked for the two
+  known faults before approval. → §15.4
+- ⚠️ **That the rev F case fits a real plug.** The J1 hole and its U-recess are unprinted; the
+  recess assumes a plug body ≤ Ø11 mm.
+- ⚠️ **That the aF4's internal schedule resumes when the link cable comes out.** Still
+  unverified. → item 31
+- ⚠️ **2026-10-03 shows one counted feed**, between days of two and days of three. Not examined:
+  the schedule was being changed that week (2/day → 3 → 4), so it may be a setting and not a
+  miss. Check the watchdog's 23:45 log for that day before calling it either.
+- **Only the build board is proven.** The other four rev E boards are uninspected (item 26).
+- **The 0.72 mm cap clearance is still calculated**, not measured. Four `PJ_*` values remain
+  uncalipered and gate nothing.
+- **The §4.4 clearance and creepage sweeps were not re-run on rev F**; the copper they measured
+  is unchanged in the diff.
 
 ## Standing corrections — settled, do not re-raise
 
-- 🚫 **Do not tighten the commissioning bands.** 6.2 measured 11.4 V — the floor. The 09-01
-  widening is now validated by a passing board, not just by argument. → §8.1 · §12.6
-- 🚫 **A reef sensor reading zero is now suspect, not expected.** The plumbing rule inverted
-  2026-09-18. The underlying lesson is unchanged: check what the system is *supposed* to read. → §12.3
-- 🚫 **Never compute the Ethernet MAC for a DHCP reservation — read it from the lease.** → §11.1
-- 🚫 **On a board swap take HA's "Migrate configuration to new device"** (§11.2), and **an OTA
-  password must be punctuation-free** — compare by hash, not by eye (§11.4).
-- 🚫 **Never route the 12 V leads across the hat's right-hand edge.** 0.50 mm; a lead there is
-  crushed by the lid, invisibly. Down into the void, then along the floor. → §A4
-- 🚫 **J1: leave it fitted and dead, plug nothing into it, raise nothing with PCBWay.** → §A4
-- 🚫 **A check whose result is fixed by its own inputs is not a check.** → §A4
+- 🚫 **The installed unit is rev E and stays rev E.** J1: leave it fitted and dead, plug nothing
+  into it, raise nothing with PCBWay. Never route the 12 V leads across the hat's right-hand
+  edge. Rev F changes none of this. → §A4 · §15.5
+- 🚫 **Once rev F fab data is sent anywhere, the letter F is spent.** A later fix is rev G.
+- 🚫 **A check whose result is fixed by its own inputs is not a check** (§A4) — and **agreement at
+  the endpoints is not agreement in the representation**: look at the render (§15.2).
+- 🚫 **Do not tighten the commissioning bands.** → §8.1 · §12.6
+- 🚫 **A reef sensor reading zero is suspect, not expected.** → §12.3
+- 🚫 **Never compute the Ethernet MAC for a DHCP reservation — read it from the lease** (§11.1).
+  **On a board swap take HA's "Migrate configuration to new device"** (§11.2). **An OTA password
+  must be punctuation-free** (§11.4).
 - 🚫 **Never mount the ESP32 bottom side up**, and **never press the hat fully home on the headers
   outside the case** (§6.3). 🚫 **Item 17 does not exist and never did** (§7.1).
-- 🚫 **Wiping an ESP32 is `erase-flash`, not a re-flash** — credentials live in NVS — and the
-  verification is a read-back, never the tool's own success line. `read-mac` resets the board it
-  is pointed at: identify bench boards with it, never a running one. → §13.1
+- 🚫 **Wiping an ESP32 is `erase-flash`, verified by read-back**; `read-mac` resets the board it
+  is pointed at. → §13.1
 - ⚠️ **Item numbers are `aF4-MASTER-REFERENCE.md` §8 numbers** — the only numbering.
 
 ## Open items — by consequence
 
 | # | Item | Blocks |
 |---|---|---|
-| 31 | **Confirm the feeder's internal schedule resumes once the link cable is pulled.** ⚠️ **Still unverified, and the free window has closed** — the cable is back in and the aF4 is overridden again. It stops being urgent only because HA now feeds on schedule; it bites the next time the board is out of service for more than a day | No longer tonight — but it is the fallback nobody has tested |
-| 26 | **Inspect the other four hats** — the build board is chosen, so this is no longer a selection question, but their J3/J4 faces and joints are ungraded if one is ever needed | No |
-| 24 | **Fix the cause of the J3/J4 error:** footprints to `B.Cu`, silkscreen to `B.SilkS`, face named in `PCBWay-README.txt`, THT parts in the centroid with a side column | No |
-| 20 | **No dispense confirmation.** A power-monitoring smart plug on the 12 V supply is the only fix short of opening the unit | No — the last unmonitored failure direction |
-| 22 | `pcb/gen_pcb.py` stray "exclude from BOM/pos" flags on J2. Fold into item 24 | No |
+| — | **Fabricate rev F**, if and when a board is wanted. It is the only thing that proves §15 | Nothing — the installed unit does not need it |
+| 31 | **Confirm the feeder's internal schedule resumes once the link cable is pulled.** Bites the next time the board is out of service for more than a day | No |
+| 26 | **Inspect the other four rev E hats** — J3/J4 joints ungraded, D3/D5 untested | No |
+| 20 | **No dispense confirmation.** A power-monitoring plug on the 12 V supply is the only fix short of opening the unit | No — the last unmonitored failure direction |
 | 14 | LED viewing-angle conflict → §2.6 | No — cosmetic |
-| 18 | R5 to 0.25 W — deferred, window closed | No |
-| — | Bench leftovers: A4's V_loaded half, A5 under power, B1/B2, and **B3** — held-high yields exactly one feed, the one with real information value. **A6 is answered** by 6.5's clean edge | No |
+| 18 | R5 to 0.25 W — not taken into rev F, to keep the proven BOM | No |
+| — | Bench leftovers: A4's V_loaded half, A5 under power, B1/B2, B3 | No |
 
+**Closed 2026-10-09, in rev F:** items **24** (socket face in the fab data), **22** (J2 exclude
+flags) and **19** (silkscreen, for boards not yet made). → §15
 **Out of scope**, decided 2026-09-01: eWeLink → Home Assistant integration.
-**Closed 2026-09-18:** items 16, 28, 12, 15, 25, 29, and the reef-plumbing long pole.
-**Closed 2026-09-19:** item 30. **Closed 2026-09-18 (recorded 09-19):** item 27, and go-live.
 
-### Carried to the next board revision
+## Last session — 2026-10-09
 
-**§A4 holds the full list**, headed by J1 to rotation 90 and both jack datums taken from the
-vendor STEP rather than by hand.
-
-## Last session — 2026-09-19
-
-The retired board identified by `read-mac`, full-chip erased over USB with the Ethernet lead out,
-and the erase verified by read-back at five offsets — item 30 closed, HA holds no orphan (§13).
-**Then the install was found already finished and live:** case closed and wall-mounted, schedule
-on since 23:26 the night before, both automations armed, item 27 closed (§14).
-
-## 2026-09-18
-
-J1 found rotated 180° on all five boards and the panel-jack repair taken into the scripts (§A4,
-items 28–29); the PoE board swapped, OTA password rotated, OTA path proven (§11); the hat
-assembled into the reprinted case, 12 V polarity settled with a meter, and **commissioning
-6.1–6.8 passed against the real feeder** (§12). The reef proved plumbed; item 31 opened.
+Kenny asked for the files to be made orderable by someone else. The board generator was ported to
+KiCad 9 and proven to reproduce rev E before anything changed; then rev F: J1 to rotation 90 at
+the right-hand edge, J3/J4 to the back face, `check_jacks.py` written and shown to fail on rev E,
+the fab package regenerated with separate drill files and a centroid that carries the mounting
+face, the enclosure given a `BOARD_REV` switch and a rev F case, and the docs marked rev E / rev F
+throughout (§15). The installed unit was not touched; Home Assistant was read, not written.

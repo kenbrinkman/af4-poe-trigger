@@ -1,4 +1,4 @@
-# aF4 PoE Trigger — Parts List (rev E)
+# aF4 PoE Trigger — Parts List (rev F; rev E differences marked)
 
 Goal: a PoE ESP32 running ESPHome pulses 10.4 V (matching the measured OEM level)
 onto the aF4's 3.5 mm 0-10 V port (≥9 V for ≥15 s = feed), scheduled from Home
@@ -46,9 +46,9 @@ This is the manufacturing BOM. The machine-readable version PCBWay wants is
 | R3 | 100 kΩ 1 % | 0805 | **New.** Bleeds the trigger line so the port reliably sees 0 V for its 60 s re-arm. 104 µA |
 | R6 / D3 | **1.0 kΩ** + green LED | 0805 | **New.** Rail-live indicator, visible through a lid hole. 1.0 kΩ gives 8.2 mA: the APT2012SGC is only 12 mcd typ / 5 mcd min at 20 mA, so at the 10 kΩ first drafted it sat near 0.5 mcd and was invisible |
 | R7 / D5 | **6.8 kΩ** + yellow LED | 0805 | **New.** Lights while the trigger is asserted — turns the meter checks into a glance. Only 1.2 mA needed: the APT2012SYCK is 150 mcd at 20 mA, ~12× the green's efficiency, so an equal resistor would badly mismatch them |
-| J1 | **Same Sky PJ-079BH**, 5.5 × 2.5 mm, 24 V / 5 A | THT right-angle | ⚠️ **Fitted 180° backwards on all five rev E boards and left in place, dead** (§A4). Its pads are still the 12 V entry point, tapped from the hat's underside. **Watch the trap:** PJ-002AH and PJ-102AH are the 2.0–2.1 mm parts. Only the "B" suffix is 2.5 mm centre pin. Same trap as the splitter |
-| — | **DALQUIS DC-099**, 5.5 × 2.5 mm, 10 A, threaded panel mount, 150 mm 18 AWG pre-soldered leads | panel, off-board | **Replaces J1 as the 12 V input, 2026-09-18 — already in stock, six of them, and rev C used the same part.** **Red is +12 V, black is −.** Barrel Ø11.50 with a **flat** at 10.50 (the case hole is a D, flat up); nut 3.00 thick, 14.00 across flats. → §A4 |
-| — | *Optional:* polarised 2-pin inline connector rated for 18 AWG (JST-VH, **not** XH) | inline | Only if the 150 mm leads do not give enough slack to lift the hat off its headers. Check at the dry fit before buying |
+| J1 | **Same Sky PJ-079BH**, 5.5 × 2.5 mm, 24 V / 5 A | THT right-angle | **Rev F: the 12 V input, opening at the board edge.** ⚠️ **Rev E: fitted 180° backwards on all five boards and left in place, dead** (§A4); its pads are still the 12 V entry point, tapped from the hat's underside. **Watch the trap:** PJ-002AH and PJ-102AH are the 2.0–2.1 mm parts. Only the "B" suffix is 2.5 mm centre pin. Same trap as the splitter |
+| — | **Rev E boards only — not needed with rev F.** **DALQUIS DC-099**, 5.5 × 2.5 mm, 10 A, threaded panel mount, 150 mm 18 AWG pre-soldered leads | panel, off-board | **Replaces J1 as the 12 V input, 2026-09-18 — already in stock, six of them, and rev C used the same part.** **Red is +12 V, black is −.** Barrel Ø11.50 with a **flat** at 10.50 (the case hole is a D, flat up); nut 3.00 thick, 14.00 across flats. → §A4 |
+| — | *Rev E only, optional:* polarised 2-pin inline connector rated for 18 AWG (JST-VH, **not** XH) | inline | Only if the 150 mm leads do not give enough slack to lift the hat off its headers. Check at the dry fit before buying |
 | J2 | **Same Sky SJ1-3523N**, 3.5 mm, 3-conductor | THT right-angle | Tip = signal. Ring is tied to sleeve on the board, which is what a TS plug does anyway |
 | J3 / J4 | **Sullins PPTC101LFBN-RC**, 1 × 10 socket, 2.54 mm | THT | Mate EXT1 and EXT2. Their 8.5 mm body height sets the whole vertical stack |
 | TP1–TP5 | Test pads: 12 V, 10.4 V, tip, power GND, logic GND | — | Probeable without clipping onto component legs |

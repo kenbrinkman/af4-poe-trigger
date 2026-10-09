@@ -35,16 +35,25 @@ Safety guardrails — 20 s pulse, 5 min lockout, restore-off, flash-persisted bo
 live **on the device**, in the ESPHome config. Home Assistant is a scheduler and nothing
 more.
 
-**Rev E** puts the trigger circuit on a 57 × 50 mm PCB "hat" that plugs onto the ESP32's
-EXT1/EXT2 headers and carries both panel connectors, assembled turn-key by PCBWay. The rev C
-hand-wired protoboard is retired and must not be built from.
+The trigger circuit is a 57 × 50 mm PCB "hat" that plugs onto the ESP32's EXT1/EXT2 headers
+and carries both panel connectors, assembled turn-key by PCBWay. **Two revisions matter, and
+they must not be confused:**
+
+- **Rev E is the installed unit** — five boards fabricated 2026-09, one commissioned and live.
+  J1 is dead and 12 V comes in on a panel jack (lesson 15). Its fab data is frozen in
+  `pcb/af4-trigger-hat-rev-E-*.zip`.
+- **Rev F is the design in the repo** — what `pcb/gen_pcb.py` generates and what anyone ordering
+  a board gets: J1 facing outward, J3/J4 on the back face in the fab data. **Never fabricated.**
+  → §15
+
+The rev C hand-wired protoboard is retired and must not be built from.
 
 ## 2. Sources of truth
 
 | Thing | Source of truth | Not the source |
 |---|---|---|
-| The board | `pcb/gen_pcb.py` — edit the script, re-run it and `pcb/post.py` | `pcb/af4-trigger-hat.kicad_pcb` (generated) |
-| The enclosure | `hardware/enclosure/af4_enclosure_ocp.py`, with built-in interference assertions | the `.step` / `.stl` exports |
+| The board (rev F) | `pcb/gen_pcb.py` — edit the script, then `pcb/post.py`, `pcb/check_jacks.py`, `pcb/make_package.py`, in that order (§15.3) | `pcb/af4-trigger-hat.kicad_pcb` (generated) |
+| The enclosure | `hardware/enclosure/af4_enclosure_ocp.py`, with built-in interference assertions. `AF4_BOARD_REV=E` for the installed case, default F | the `.step` / `.stl` exports |
 | The firmware | `firmware/af4-feeder.yaml` | the ESPHome Device Builder copy (see §4.3) |
 | The deep record | `aF4-MASTER-REFERENCE.md`, grepped by `§N.N` | any review document |
 | Current state | `STATUS.md` — the only live-status doc | everything else |
@@ -127,16 +136,22 @@ Every one of these has actually cost time here.
     face; one evaluated `9.5 >= 9.5`; one intersected the plug with the case but never with the
     jack. **Before trusting a check, ask what state of the world would make it fail.** If there
     is none, it is a comment. → §A4
-15. **The enclosure's 12 V input is a panel-mount jack, not J1.** J1 stays fitted and dead on all
-    five boards and the feed is tapped from its pad tails on the hat's underside. Do not remove
-    it, do not plug into it, and do not raise it with PCBWay — the error was ours. → §A4
+15. **On the rev E boards — the installed unit and its four spares — the 12 V input is a
+    panel-mount jack, not J1.** J1 stays fitted and dead on all five and the feed is tapped from
+    its pad tails on the hat's underside. Do not remove it, do not plug into it, and do not raise
+    it with PCBWay — the error was ours. Rev F corrects it for boards not yet made; it changes
+    nothing about these five. → §A4 · §15.5
+16. **Agreement at the endpoints is not agreement in the representation.** Rev F's back-side
+    sockets passed a pad-position comparison against pcbnew while their stored orientation was
+    180° out — every pad was in the right hole. The 3D render caught it. **Look at the render
+    before trusting a placement check**, and compare the thing a machine will read. → §15.2
 
 ## 5. What is not in this folder
 
 - **The Home Assistant configuration.** Automations, helpers, counters and the dashboard live
   in the HA instance. The pieces that matter: `automation.reef_tank_af4_scheduled_feed`,
   `automation.reef_tank_feeder_health_watchdog`, `counter.reef_af4_feeds_today`, and
-  `input_boolean.reef_af4_schedule_enabled` — the go-live switch. **Six feed slots**, `input_datetime.reef_af4_feed_time_1`…`_6`, gated by `input_number.reef_af4_feeds_per_day` — slot N only fires while the count is ≥ N, so raising or lowering it on the Feeding tab adds or removes feeds with no config change. Set to **2** as of 2026-09-18. Count and times live only in HA, deliberately. → §5.7
+  `input_boolean.reef_af4_schedule_enabled` — the go-live switch. **Six feed slots**, `input_datetime.reef_af4_feed_time_1`…`_6`, gated by `input_number.reef_af4_feeds_per_day` — slot N only fires while the count is ≥ N, so raising or lowering it on the Feeding tab adds or removes feeds with no config change. Read as **4** on 2026-10-09 (2 at go-live) — check HA, not this line. Count and times live only in HA, deliberately. → §5.7
 - **The ESPHome Device Builder copy of the YAML**, and its own secrets store. See §4.3 above.
 - **The PCBWay order page** — the only reliable signal for fabrication progress. PCBWay does
   not reliably announce an engineer question *or* its closure by email; the EQ counter
@@ -176,8 +191,9 @@ Every one of these has actually cost time here.
 | Wiring | `reference/diagrams/` · §2 · §2.5 |
 | Bill of materials, sourcing traps | §3 · §3.1 · `docs/aF4-esp32-trigger-BOM.md` |
 | Board geometry, isolation, DRC | §4.1 · §4.2 · §4.3 |
+| Order a board; rev E vs rev F; what rev F has not proven | §15 · `docs/aF4-pcb-notes.md` |
 | Commissioning checks 6.1–6.8 | §8.1 for the gate · **§12.2 for the measured results** |
-| Enclosure, the vertical stack | §6.1 · §6.3 · `docs/aF4-enclosure-notes.md` |
+| Enclosure, the vertical stack | §6.1 · §6.3 · `docs/aF4-enclosure-notes.md` (rev F case: §15.1) |
 | Regenerate or verify the enclosure meshes | §6.3 · `docs/aF4-enclosure-notes.md` Files. Both run in `~/.venvs/cad` (§9.2) |
 | Validate the firmware YAML locally | §9.2 — `esphome config`, stdout to `/dev/null`. Says nothing about the Device Builder copy |
 | Check HA automations / helpers against reality | §5.7, then the Home Assistant MCP tools — read-only |
@@ -186,6 +202,6 @@ Every one of these has actually cost time here.
 | What the audit did and did not confirm | §10 · §10.1 |
 | Build blockers, and how U1 was fixed | §A1 · §A1.1 · §A1.2 |
 | "Was this always true?" / "did we get this wrong once?" | §7 · §7.1, then `grep -rn archive/` |
-| Toolchain: what is installed, where, what runs (`pcbnew`, `kicad-cli`, OCP, ESPHome) | §9.2, then §9.1 for history |
+| Toolchain: what is installed, where, what runs (`pcbnew`, `kicad-cli`, OCP, ESPHome) | §9.2, then §9.1 for history. Board scripts need KiCad 9 (§15.4) |
 
 Unqualified `§N.N` always means a section of `aF4-MASTER-REFERENCE.md`.

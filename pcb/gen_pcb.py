@@ -1,11 +1,26 @@
 #!/usr/bin/env python3
-"""Generate the aF4 PoE Trigger Hat (rev E) KiCad PCB.
+"""Generate the aF4 PoE Trigger Hat (rev F) KiCad PCB.
 
-rev E is rev D with the corrected U1 land pattern, relabelled. Copper,
-outline, drills, BOM and placements are identical to the final rev D
-package; only the revision string moved. The letter was advanced because
-rev D fab data had already been released to PCBWay and was then found
-invalid, so two different file sets would otherwise both answer to "rev D".
+rev F is rev E with the three things the fabricated rev E boards got wrong
+put right in the fab data itself, so a board ordered from this script works
+as delivered:
+
+  1. J1, the 12 V barrel jack, faces OUTWARD. rev E placed it at rotation 270,
+     which aimed its bore at the middle of the board; nothing could be plugged
+     in. It is now at rotation 90 - the same handedness as J2 - with its mouth
+     at the board's right-hand edge. check_jacks.py proves this against the
+     manufacturer's own 3D model, not against a number typed here.
+  2. J3/J4, the two 1x10 sockets, are on the BACK of the board (B.Cu), where
+     they have to be to plug down onto the Olimex headers. rev E carried them
+     on F.Cu and the assembler, correctly, built what the data said.
+  3. The silkscreen says 20 s, which is what the firmware does.
+
+Nothing else moved: same outline, same mounting holes, same nets, same BOM.
+rev E is the board that was fabricated on PCBWay order YB1800644 and is the
+one installed; its fab data is frozen in af4-trigger-hat-rev-E-*.zip.
+
+Runs against the KiCad 9 footprint library. Run post.py next (zone fill, DRC,
+placement checks), then check_jacks.py, then make_package.py.
 
 Coordinates are expressed in the Olimex ESP32-POE-ISO Rev N board frame, so the
 socket positions come straight from the vendor CAD:
@@ -15,7 +30,14 @@ socket positions come straight from the vendor CAD:
 """
 import re, os, math
 
-FPDIR = "/usr/share/kicad/footprints"
+# Stock KiCad footprint library. Set KICAD_FOOTPRINT_DIR to override; otherwise
+# the first of these that exists is used (macOS app bundle, then Linux).
+FPDIR = next((d for d in (os.environ.get("KICAD_FOOTPRINT_DIR"),
+                          "/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints",
+                          "/usr/share/kicad/footprints")
+              if d and os.path.isdir(d)), None)
+if FPDIR is None:
+    raise SystemExit("KiCad footprint library not found - set KICAD_FOOTPRINT_DIR")
 # project-local footprints take precedence over the stock KiCad libraries.
 # aF4.pretty holds parts whose stock footprint is wrong for the part we buy -
 # see AQY212GS_SOP4_Panasonic.kicad_mod.
@@ -67,32 +89,78 @@ PADS = {}   # (ref, padnum) -> (x, y)
 WIDENED = []
 FPS = []
 
-def place(lib, fpname, ref, value, x, y, rot=0, netmap=None):
+def flip_to_back(body):
+    """Rewrite a footprint body for the back of the board, the way KiCad stores it.
+
+    Every F.* layer becomes its B.* twin, local Y changes sign, and text is
+    mirrored so it reads from the back. KiCad's stored form of a back-side
+    footprint is a top-to-bottom mirror; the left-to-right flip wanted here
+    (pin 1 stays in its hole) is that plus 180 degrees of footprint rotation,
+    which place() adds. post.py checks the result against pcbnew's own Flip
+    rather than trusting this function.
+    """
+    body = re.sub(r'"([FB])\.(Cu|SilkS|Fab|CrtYd|Mask|Paste|Adhes)"',
+                  lambda m: '"%s.%s"' % ("B" if m.group(1) == "F" else "F", m.group(2)),
+                  body)
+    def neg(m):
+        return "(%s %s %g" % (m.group(1), m.group(2), -float(m.group(3)) + 0.0)
+    body = re.sub(r'\((at|start|end|center|mid|xy) (-?[\d.]+) (-?[\d.]+)', neg, body)
+    def mirror(m):
+        blk = m.group(0)
+        if "(justify" in blk:
+            return re.sub(r'\(justify ([^)]*)\)', r'(justify \1 mirror)', blk, count=1)
+        return blk[:-1] + " (justify mirror))"
+    out, i = [], 0
+    while True:
+        j = body.find("(effects", i)
+        if j < 0:
+            out.append(body[i:]); break
+        a, b = sexp_span(body, j)
+        out.append(body[i:a]); out.append(mirror(re.match(r'(?s).*', body[a:b])))
+        i = b
+    return "".join(out)
+
+def place(lib, fpname, ref, value, x, y, rot=0, netmap=None, side="F"):
     t = load(lib, fpname)
     netmap = netmap or {}
 
-    # header: handle both quoted (KiCad 6/7) and bare (legacy) footprint names
+    # header: handle both quoted (KiCad 6+) and bare (legacy) footprint names
     m = re.match(r'\(footprint\s+("?)([^"\s)]+)\1', t)
-    hdr_end = m.end()
-    t = ('(footprint "%s" (layer "F.Cu")\n  (at %.4f %.4f%s)'
-         % (m.group(2), x, y, "" if rot == 0 else " %g" % rot)) + t[hdr_end:]
-    # drop the footprint's own layer/tedit tokens that now duplicate ours
+    name, t = m.group(2), t[m.end():]
+    # drop the footprint's own version/layer tokens that now duplicate ours
     t = re.sub(r'\(version \d+\)\s*', '', t, count=1)
     t = re.sub(r'\(generator [^)]*\)\s*', '', t, count=1)
+    t = re.sub(r'\(generator_version [^)]*\)\s*', '', t, count=1)
     t = re.sub(r'\(layer "?F\.Cu"?\)\s*', '', t, count=1)
     t = re.sub(r'\(tedit [^)]*\)\s*', '', t, count=1)
+    # A placed part is a placed part. Some library footprints (SJ1-3523N) carry
+    # "exclude from BOM / position files" flags that would silently drop the
+    # part from any tool-generated BOM or centroid; keep only the mount type.
+    t = re.sub(r'\(attr (through_hole|smd)(?: [a-z_ ]+)?\)', r'(attr \1)', t, count=1)
 
-    t = re.sub(r'\(fp_text reference ("?)[^"\s)]*\1',
-               '(fp_text reference "%s"' % ref, t, count=1)
-    t = re.sub(r'\(fp_text value ("?)[^"\s)]*\1',
-               '(fp_text value "%s"' % value, t, count=1)
-    s = t.find('(fp_text value')
+    # reference and value: KiCad 8+ stores them as properties, 6/7 as fp_text
+    for kind, new in (("Reference", ref), ("Value", value)):
+        t, n = re.subn(r'\(property "%s" "[^"]*"' % kind,
+                       '(property "%s" "%s"' % (kind, new), t, count=1)
+        if not n:
+            t = re.sub(r'\(fp_text %s ("?)[^"\s)]*\1' % kind.lower(),
+                       '(fp_text %s "%s"' % (kind.lower(), new), t, count=1)
+    s = t.find('(property "Value"')
+    if s < 0:
+        s = t.find('(fp_text value')
     if s >= 0:
         a, b = sexp_span(t, s)
         blk = t[a:b]
-        if " hide" not in blk:
-            blk = re.sub(r'\(layer "?F\.Fab"?\)', lambda mm: mm.group(0) + " hide", blk, count=1)
+        if "hide" not in blk:
+            blk = re.sub(r'\(layer "?F\.Fab"?\)', lambda mm: mm.group(0) + " (hide yes)",
+                         blk, count=1)
         t = t[:a] + blk + t[b:]
+
+    if side == "B":
+        t = flip_to_back(t)
+        rot = (180 - rot) % 360      # stored orientation of a left-right flip
+    t = ('(footprint "%s" (layer "%s.Cu")\n  (at %.4f %.4f%s)'
+         % (name, side, x, y, "" if rot == 0 else " %g" % rot)) + t
 
     # strip any Edge.Cuts geometry the footprint carries (jack nose notches):
     # our board outline is a plain rectangle and the noses simply overhang it.
@@ -172,10 +240,13 @@ def text(s, x, y, layer="F.SilkS", size=1.0, thick=0.15, rot=0, just=None):
 
 # ================================================================ PLACEMENT
 # ---- logic domain ----------------------------------------------------------
+# Both sockets are on the BACK of the board: bodies hang below it and plug down
+# onto the Olimex headers, solder joints on the top face. A 1xN in-line part
+# does not mirror when it changes face, so pin 1 stays in the hole it was in.
 place("Connector_PinSocket_2.54mm", "PinSocket_1x10_P2.54mm_Vertical",
-      "J3", "EXT1", 91.44, 123.22, 0, {"3": "GNDL"})
+      "J3", "EXT1", 91.44, 123.22, 0, {"3": "GNDL"}, side="B")
 place("Connector_PinSocket_2.54mm", "PinSocket_1x10_P2.54mm_Vertical",
-      "J4", "EXT2", 116.84, 123.22, 0, {"6": "GPIO32"})
+      "J4", "EXT2", 116.84, 123.22, 0, {"6": "GPIO32"}, side="B")
 
 # The PhotoMOS bridges the isolation frontier: pins 1/2 (LED) in the logic
 # domain, pins 3/4 (a symmetric MOSFET pair) in the feeder-power domain.
@@ -196,8 +267,15 @@ place("Resistor_SMD", "R_0805_2012Metric", "R2", "10k", 112.00, 132.11, 0,
       {"1": "GNDL", "2": "GPIO32"})
 
 # ---- power domain: connectors ----------------------------------------------
+# Both jacks mate through the enclosure's +X wall, so both bores must open
+# toward the board's right-hand edge (BX1). Both footprints have the bore on
+# footprint-local +Y, and rotation 90 is what turns local +Y to board +X.
+# J1 at rotation 270 was the rev E error. Per CUI's STEP model the PJ-079BH's
+# mouth is at local y +10.32 and its axis at local x -3.19, which puts the
+# mouth at x 146.12 (0.03 mm inside the edge) and the axis at y 115.19.
+# Those four numbers are a comment; check_jacks.py is the check.
 place("Connector_BarrelJack", "BarrelJack_CUI_PJ-079BH_Horizontal",
-      "J1", "PJ-079BH", 144.00, 121.00, 270, {"1": "+12V_RAW", "2": "GNDP"})
+      "J1", "PJ-079BH", 135.80, 112.00, 90, {"1": "+12V_RAW", "2": "GNDP"})
 place("Connector_Audio", "Jack_3.5mm_CUI_SJ1-3523N_Horizontal",
       "J2", "SJ1-3523N", 141.65, 148.50, 90, {"T": "TIP", "S": "GNDP", "R": "GNDP"})
 
@@ -258,8 +336,7 @@ route([PP("R1", "2"), (121.60, 132.00), (121.60, PP("U1", "1")[1]),
        PP("U1", "1")], "LED_A")
 
 # 12 V in -> polyfuse -> reverse-polarity Schottky -> TVS -> bulk cap -> LDO
-route([PP("J1", "1"), (141.60, 121.00), (141.60, 114.00),
-       (PP("F1", "1")[0], 114.00), PP("F1", "1")], "+12V_RAW", w=0.60)
+route([PP("J1", "1"), PP("F1", "1")], "+12V_RAW", w=0.60)   # same y, one segment
 route([PP("F1", "2"), (128.20, PP("F1", "2")[1]), PP("D1", "2")],
       "+12V_F", w=0.60)
 route([PP("D1", "1"), PP("D2", "1")], "+12V", w=0.60)
@@ -335,7 +412,7 @@ for lay in ("F.SilkS", "B.SilkS"):
 
 # =============================================================== SILKSCREEN
 text("aF4 PoE TRIGGER HAT", 107.00, 114.20, size=1.3, thick=0.24)
-text("rev E    inD aF4 frozen feeder", 107.00, 116.60, size=0.85)
+text("rev F    inD aF4 frozen feeder", 107.00, 116.60, size=0.85)
 text("ISOLATION BARRIER", 124.00, 125.50, size=0.8, thick=0.15, rot=90)
 text("EXT1", 95.60, 124.60, size=1.0)
 text("EXT2", 112.40, 124.60, size=1.0)
@@ -345,65 +422,49 @@ text("GND = EXT1 pin 3", 105.00, 129.00, size=0.85)
 text("GPIO32 = EXT2 pin 6", 105.00, 131.50, size=0.85)
 text("J1 = 12V IN 5.5x2.5 CENTRE +", 105.00, 149.50, size=0.8)
 text("J2 = TRIGGER OUT 3.5mm TIP", 105.00, 152.00, size=0.8)
-# NOTE: the five rev E boards fabricated on order YB1800644 carry the OLD string,
-# "10.4V 10s pulse" - the firmware moved to a 20 s pulse on 2026-09-01, after the
-# Gerbers had shipped. Cosmetic, not worth an engineering query (an EQ restarts
-# PCBWay's lead-time clock). Corrected here so any future revision is right.
-#
-# CONSEQUENCE: this script no longer reproduces af4-trigger-hat.kicad_pcb exactly.
-# The board file and the shipped Gerbers are the fabricated rev E and are correct
-# as they stand; do NOT regenerate them to close the gap. Re-running gen_pcb.py
-# starts the next revision, and this string is the only difference.
+# The five fabricated rev E boards read "10.4V 10s pulse": the firmware moved to
+# a 20 s pulse on 2026-09-01, after those Gerbers had shipped.
 text("10.4V 20s pulse, >=5 min apart", 105.00, 154.50, size=0.8)
 text("K. Brinkman 2026", 105.00, 157.00, size=0.8)
+# Which face the sockets go on, said on the board itself, on both faces. The
+# mounting side of a through-hole part is in no Gerber; rev E proved it.
+text("J3 J4: SOCKET BODIES ON", 104.14, 136.60, size=0.8)
+text("THE OTHER (BOTTOM) FACE", 104.14, 138.00, size=0.8)
+text("J3 J4 SOCKET BODIES THIS FACE", 104.14, 137.30, layer="B.SilkS", size=0.8,
+     just="mirror")
 
 # ==================================================================== EMIT
 netdecl = "\n".join('  (net %d "%s")' % (i, n)
                     for n, i in sorted(nets.items(), key=lambda kv: kv[1]))
 
-doc = """(kicad_pcb (version 20221018) (generator pcbnew)
+doc = """(kicad_pcb (version 20241229) (generator "pcbnew") (generator_version "9.0")
 
-  (general (thickness 1.6))
+  (general (thickness 1.6) (legacy_teardrops no))
   (paper "A4")
   (title_block
     (title "aF4 PoE Trigger Hat")
-    (date "2026-08-29")
-    (rev "E")
+    (date "2026-10-09")
+    (rev "F")
     (company "inD aF4 frozen feeder")
   )
 
   (layers
-    (0 "F.Cu" signal) (31 "B.Cu" signal)
-    (32 "B.Adhes" user "B.Adhesive") (33 "F.Adhes" user "F.Adhesive")
-    (34 "B.Paste" user) (35 "F.Paste" user)
-    (36 "B.SilkS" user "B.Silkscreen") (37 "F.SilkS" user "F.Silkscreen")
-    (38 "B.Mask" user) (39 "F.Mask" user)
-    (40 "Dwgs.User" user "User.Drawings") (41 "Cmts.User" user "User.Comments")
-    (42 "Eco1.User" user "User.Eco1") (43 "Eco2.User" user "User.Eco2")
-    (44 "Edge.Cuts" user) (45 "Margin" user)
-    (46 "B.CrtYd" user "B.Courtyard") (47 "F.CrtYd" user "F.Courtyard")
-    (48 "B.Fab" user) (49 "F.Fab" user)
+    (0 "F.Cu" signal) (2 "B.Cu" signal)
+    (9 "F.Adhes" user "F.Adhesive") (11 "B.Adhes" user "B.Adhesive")
+    (13 "F.Paste" user) (15 "B.Paste" user)
+    (5 "F.SilkS" user "F.Silkscreen") (7 "B.SilkS" user "B.Silkscreen")
+    (1 "F.Mask" user) (3 "B.Mask" user)
+    (17 "Dwgs.User" user "User.Drawings") (19 "Cmts.User" user "User.Comments")
+    (21 "Eco1.User" user "User.Eco1") (23 "Eco2.User" user "User.Eco2")
+    (25 "Edge.Cuts" user) (27 "Margin" user)
+    (31 "F.CrtYd" user "F.Courtyard") (29 "B.CrtYd" user "B.Courtyard")
+    (35 "F.Fab" user) (33 "B.Fab" user)
   )
 
   (setup
     (pad_to_mask_clearance 0)
-    (pcbplotparams
-      (layerselection 0x00010fc_ffffffff)
-      (plot_on_all_layers_selection 0x0000000_00000000)
-      (disableapertmacros false) (usegerberextensions false)
-      (usegerberattributes true) (usegerberadvancedattributes true)
-      (creategerberjobfile true) (dashed_line_dash_ratio 12.000000)
-      (dashed_line_gap_ratio 3.000000) (svgprecision 6)
-      (plotframeref false) (viasonmask false) (mode 1)
-      (useauxorigin false) (hpglpennumber 1) (hpglpenspeed 20)
-      (hpglpendiameter 15.000000) (pdf_front_fp_property_popups true)
-      (pdf_back_fp_property_popups true) (dxfpolygonmode true)
-      (dxfimperialunits true) (dxfusepcbnewfont true) (psnegative false)
-      (psa4output false) (plotreference true) (plotvalue false)
-      (plotinvisibletext false) (sketchpadsonfab false) (subtractmaskfromsilk true)
-      (outputformat 1) (mirror false) (drillshape 1) (scaleselection 1)
-      (outputdirectory "gerbers/")
-    )
+    (allow_soldermask_bridges_in_footprints no)
+    (tenting front back)
   )
 
 %s

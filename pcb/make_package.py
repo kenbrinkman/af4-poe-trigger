@@ -1,10 +1,45 @@
 #!/usr/bin/env python3
-"""Build the PCBWay upload package: BOM, centroid, fab notes, zip."""
-import csv, os, math, zipfile, shutil
+"""Build the PCBWay upload package: Gerbers, drill, BOM, centroid, fab notes, zips.
+
+Run with KiCad's own Python, from pcb/, after gen_pcb.py, post.py and
+check_jacks.py have all passed:
+  macOS  /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 make_package.py
+Needs kicad-cli (KiCad 9) for the Gerber, drill and render exports.
+"""
+import csv, os, math, zipfile, shutil, subprocess, sys
+from xml.sax.saxutils import escape
 import pcbnew
 
 BRD = "af4-trigger-hat.kicad_pcb"
 b = pcbnew.LoadBoard(BRD)
+REV = b.GetTitleBlock().GetRevision()
+STEM = "af4-trigger-hat-rev-%s" % REV
+
+KICAD_CLI = next((c for c in (os.environ.get("KICAD_CLI"), shutil.which("kicad-cli"),
+                              "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli")
+                  if c and os.path.exists(c)), None)
+if KICAD_CLI is None:
+    raise SystemExit("kicad-cli not found - set KICAD_CLI")
+
+def cli(*args):
+    r = subprocess.run([KICAD_CLI] + list(args), capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit("kicad-cli %s failed:\n%s%s" % (" ".join(args[:3]), r.stdout, r.stderr))
+
+# ------------------------------------------------------------ Gerbers, drill
+# Always re-plotted from the board file, into an emptied directory, so the
+# package can never carry the previous revision's copper.
+shutil.rmtree("gerbers", ignore_errors=True)
+os.makedirs("gerbers")
+cli("pcb", "export", "gerbers", "-o", "gerbers/", "--subtract-soldermask",
+    "--layers", "F.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts",
+    BRD)
+# Plated and non-plated holes go in SEPARATE files. rev E shipped one mixed
+# file whose PTH/NPTH split lived only in comments a CAM tool may ignore.
+cli("pcb", "export", "drill", "-o", "gerbers/", "--format", "excellon",
+    "--excellon-units", "mm", "--excellon-separate-th", "--generate-map",
+    "--map-format", "gerberx2", BRD)
+print("plotted:", ", ".join(sorted(os.listdir("gerbers"))))
 
 # board origin: lower-left corner, Y up (unambiguous for the assembler)
 bbox = b.GetBoardEdgesBoundingBox()
@@ -69,13 +104,17 @@ PARTS = [
      "so it needs far less current than D3 to match it."),
     (["J1"], "DC power jack, 5.5 x 2.5 mm, 2.5 mm centre pin, 24 V / 5 A",
      "Right-angle THT", "THT", "Same Sky (CUI)", "PJ-079BH",
-     "MUST be the 2.5 mm centre-pin part. Terminal 3 (switch) is unconnected."),
+     "MUST be the 2.5 mm centre-pin part. Terminal 3 (switch) is unconnected. "
+     "TOP face; the plug opening faces OUTWARD, flush with the nearest board edge."),
     (["J2"], "Audio jack, 3.5 mm, 3-conductor, right angle", "THT", "THT",
      "Same Sky (CUI)", "SJ1-3523N",
-     "Tip = trigger signal. Ring is tied to sleeve on the board."),
+     "Tip = trigger signal. Ring is tied to sleeve on the board. "
+     "TOP face; the nose overhangs the nearest board edge by 2.3 mm."),
     (["J3", "J4"], "Socket header, 1x10, 2.54 mm, vertical", "THT", "THT",
      "Sullins", "PPTC101LFBN-RC",
-     "Mates the Olimex ESP32-POE-ISO EXT1/EXT2 headers."),
+     "FIT FROM THE BOTTOM FACE: plastic bodies under the board, openings facing "
+     "down, solder joints on the TOP face. Mates the Olimex ESP32-POE-ISO "
+     "EXT1/EXT2 headers, which enter from below."),
 ]
 
 rows = []
@@ -110,25 +149,33 @@ assert board_refs == bom_refs, ("BOM/board mismatch:",
 print("BOM cross-check against board: OK (%d parts)" % len(bom_refs))
 
 # ---------------------------------------------------------------- centroid
-# PCBWay: "Only surface mounting parts are listed in the Centroid."
-with open("af4-trigger-hat-centroid.csv", "w", newline="") as f:
-    w = csv.writer(f)
-    w.writerow(["Designator", "Mid X (mm)", "Mid Y (mm)", "Layer", "Rotation"])
-    n = 0
-    for fp in sorted(b.GetFootprints(), key=lambda x: x.GetReference()):
-        ref = fp.GetReference()
-        if ref.startswith(("H", "TP")):
-            continue
-        if fp.GetAttributes() & pcbnew.FP_THROUGH_HOLE:
-            continue
-        p = fp.GetPosition()
-        x = pcbnew.ToMM(p.x) - X0
-        y = Y1 - pcbnew.ToMM(p.y)
-        rot = fp.GetOrientationDegrees() % 360
-        side = "top" if fp.GetLayer() == pcbnew.F_Cu else "bottom"
-        w.writerow([ref, "%.3f" % x, "%.3f" % y, side, "%.1f" % rot])
-        n += 1
-print("centroid rows (SMD only):", n)
+# Every populated part, with the face it is fitted to. rev E listed SMD parts
+# only, so the mounting face of the through-hole parts was in no machine-readable
+# file at all - and J3/J4 were built on the wrong one. Coordinates are as seen
+# from the TOP for every row, bottom-face parts included.
+cent = []
+for fp in sorted(b.GetFootprints(), key=lambda x: (not (x.GetAttributes() & pcbnew.FP_SMD),
+                                                    x.GetReference())):
+    ref = fp.GetReference()
+    if ref.startswith(("H", "TP")):
+        continue
+    p = fp.GetPosition()
+    cent.append([ref, "%.3f" % (pcbnew.ToMM(p.x) - X0), "%.3f" % (Y1 - pcbnew.ToMM(p.y)),
+                 "top" if fp.GetLayer() == pcbnew.F_Cu else "bottom",
+                 "%.1f" % (fp.GetOrientationDegrees() % 360),
+                 "SMD" if fp.GetAttributes() & pcbnew.FP_SMD else "THT"])
+CENT_HDR = ["Designator", "Mid X (mm)", "Mid Y (mm)", "Layer", "Rotation", "Type"]
+for fn in ("af4-trigger-hat-centroid.csv", "af4-trigger-hat-pick-and-place.csv"):
+    with open(fn, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(CENT_HDR)
+        w.writerows(cent)
+n = sum(1 for r in cent if r[5] == "SMD")
+assert all(r[3] == "top" for r in cent if r[5] == "SMD"), "an SMD part is on the bottom"
+bottom = [r[0] for r in cent if r[3] == "bottom"]
+assert bottom == ["J3", "J4"], ("parts on the bottom face:", bottom)
+print("centroid rows: %d SMD (all top) + %d THT; bottom face: %s"
+      % (n, len(cent) - n, ", ".join(bottom)))
 
 # through-hole joint count, computed from the board - never hand-written.
 # (An earlier hand-written "4 parts / 44 joints" survived here for revisions while
@@ -147,8 +194,33 @@ tht_joints = sum(c for _, c in tht)
 tht_lines = "\n".join("                      %-3s %2d joints" % (r, c) for r, c in tht)
 print("THT: %d parts / %d joints" % (tht_parts, tht_joints))
 
+# drill table, read back from the files just written - never hand-written
+def drill_tools(path):
+    tools, hits, cur = {}, {}, None
+    for ln in open(path):
+        ln = ln.strip()
+        m = __import__("re").match(r"T(\d+)C([\d.]+)", ln)
+        if m:
+            tools[m.group(1)] = float(m.group(2)); hits[m.group(1)] = 0
+        elif __import__("re").match(r"T\d+$", ln):
+            cur = ln[1:]
+        elif ln.startswith(("X", "G85")) or "G85" in ln:
+            hits[cur] += 1
+    return [(tools[t], hits[t]) for t in sorted(tools, key=int) if hits[t]]
+pth = drill_tools("gerbers/af4-trigger-hat-PTH.drl")
+npth = drill_tools("gerbers/af4-trigger-hat-NPTH.drl")
+slots = sorted({(min(p.GetDrillSize().x, p.GetDrillSize().y) / 1e6,
+                 max(p.GetDrillSize().x, p.GetDrillSize().y) / 1e6, fp.GetReference())
+                for fp in b.GetFootprints() for p in fp.Pads()
+                if p.GetDrillSize().x != p.GetDrillSize().y})
+slot_lines = "\n".join("                      %.2f x %.2f mm   %s" % sl for sl in slots)
+assert min(sl[0] for sl in slots) >= 0.70 - 1e-9, "a slot is narrower than 0.70 mm"
+drill_lines = "\n".join(
+    ["                      %-4s %5.2f mm  x %2d" % ("PTH", d, c) for d, c in pth] +
+    ["                      %-4s %5.2f mm  x %2d" % ("NPTH", d, c) for d, c in npth])
+
 # ------------------------------------------------------------- fab README
-open("PCBWay-README.txt", "w").write("""aF4 PoE Trigger Hat - rev E
+open("PCBWay-README.txt", "w").write("""aF4 PoE Trigger Hat - rev %s
 Fabrication and assembly notes for PCBWay
 
 BOARD
@@ -156,53 +228,136 @@ BOARD
   Layers            2
   Thickness         1.6 mm
   Copper            1 oz
-  Surface finish    ENIG preferred (HASL acceptable)
+  Surface finish    ENIG preferred (lead-free HASL acceptable)
   Soldermask        any colour
-  Silkscreen        white
+  Silkscreen        white, both faces
   Min trace/space   0.35 mm / 0.20 mm  (well inside standard capability)
   Min drill         0.45 mm (stitching vias)
-  Slots             plated, min width 0.70 mm (connector blade terminals on
-                    J1 and J2). Deliberately widened from the 0.40 mm the
-                    library footprint specifies, which is below routing
-                    minimum; annular ring is 0.25 mm at the worst pad.
+  Drill files       af4-trigger-hat-PTH.drl   plated holes and plated slots
+                    af4-trigger-hat-NPTH.drl  non-plated holes
+%s
+  Slots             ALL slots are PLATED and are to be machined AS DRAWN.
+                    They are the blade terminals of J1 and J2, and they come
+                    in more than one width on purpose:
+%s
+                    The narrowest is 0.70 mm. That is deliberate (widened from
+                    the 0.40 mm the library footprint specifies); annular ring
+                    is 0.25 mm at the worst pad. No file change is needed.
   Castellations     none
   Panelisation      not required
 
 ASSEMBLY
   Quantity          5
-  Sides populated   top only
-  Unique part nos.  %d
-  SMD placements    %d
-  Through-hole      %d parts / %d joints:
+  SMD               top face only, %d placements
+  Through-hole      %d parts / %d joints, hand-soldered:
 %s
-  Sourcing          full turn-key, by manufacturer part number (see BOM)
+                    J1 and J2 are fitted from the TOP face.
+                    J3 and J4 are fitted from the BOTTOM face  <-- see note 1
+  Unique part nos.  %d
+  Sourcing          full turn-key, by manufacturer part number (see BOM).
+                    No substitutions without confirmation.
 
 COORDINATE SYSTEM
   The centroid file uses the board's lower-left corner as (0,0) with Y
-  increasing upward. Rotations are counter-clockwise in degrees.
+  increasing upward, VIEWED FROM THE TOP for every row including the two
+  bottom-face parts. Rotations are counter-clockwise in degrees. The file
+  lists every populated part; the "Type" column says SMD or THT and the
+  "Layer" column says which face the part body is on.
 
 CRITICAL NOTES
-  1. J1 must be the 2.5 mm centre-pin variant (PJ-079BH). The visually
+  1. J3 and J4 (the two 1x10 sockets) go on the BOTTOM face. Their plastic
+     bodies hang BELOW the board with the openings facing DOWN, and their
+     pins are soldered on the TOP face. The footprints are on the bottom
+     copper layer and the bottom silkscreen says so. They plug down onto pin
+     headers on another board, so they must also be seated flush and square.
+     Every other part on this board is on the TOP face.
+  2. J1 (DC barrel jack) and J2 (3.5 mm jack) are both at the same long edge
+     of the board, and BOTH plug openings face OUTWARD, off that edge:
+     J1's opening is flush with the board edge, J2's nose overhangs it by
+     2.3 mm. If a plug could not be pushed straight into either jack from
+     outside the board, it is fitted the wrong way round. (Both parts have
+     asymmetric pins and only fit their holes one way.)
+  3. J1 must be the 2.5 mm centre-pin variant (PJ-079BH). The visually
      similar PJ-002AH / PJ-102AH are 2.0-2.1 mm and will not fit the
      supplied power plug.
-  2. C2 is a POLARISED tantalum. The + terminal goes to the 10.4 V rail
+  4. C2 is a POLARISED tantalum. The + terminal goes to the 10.4 V rail
      (pad 1, marked on silkscreen and fab layer).
-  3. D1, D2, D3, D5 are polarised. D4 is bidirectional - orientation
+  5. D1, D2, D3, D5 are polarised. D4 is bidirectional - orientation
      does not matter.
-  4. U1 straddles a deliberate copper-free isolation band running the
+  6. U1 straddles a deliberate copper-free isolation band running the
      height of the board. Do not add copper, vias or stitching in that
      band; it is the barrier between the logic side and the feeder-power
      side of the circuit.
-  5. J3 and J4 must be seated flush and square - they mate with a header
-     on another board and any tilt will prevent assembly.
-""" % (W, H, len(rows), n, tht_parts, tht_joints, tht_lines))
+""" % (REV, W, H, drill_lines, slot_lines, n, tht_parts, tht_joints, tht_lines, len(rows)))
 
-# ------------------------------------------------------------------- zip
-with zipfile.ZipFile("af4-trigger-hat-rev-E-PCBWay.zip", "w",
-                     zipfile.ZIP_DEFLATED) as z:
-    for fn in sorted(os.listdir("gerbers")):
-        z.write(os.path.join("gerbers", fn), "gerbers/" + fn)
-    for fn in ["af4-trigger-hat-BOM.csv", "af4-trigger-hat-centroid.csv",
-               "PCBWay-README.txt"]:
-        z.write(fn)
-print("wrote af4-trigger-hat-rev-E-PCBWay.zip")
+# ------------------------------------------------------- xlsx (PCBWay upload)
+# PCBWay's assembly line item takes the BOM and centroid as spreadsheets.
+def write_xlsx(path, table):
+    def col(i):
+        s_ = ""
+        i += 1
+        while i:
+            i, r = divmod(i - 1, 26)
+            s_ = chr(65 + r) + s_
+        return s_
+    body = "".join(
+        '<row r="%d">%s</row>' % (ri + 1, "".join(
+            '<c r="%s%d" t="inlineStr"><is><t xml:space="preserve">%s</t></is></c>'
+            % (col(ci), ri + 1, escape(str(v))) for ci, v in enumerate(row)))
+        for ri, row in enumerate(table))
+    ns = "http://schemas.openxmlformats.org/"
+    files = {
+        "[Content_Types].xml":
+            '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="%spackage/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            '</Types>' % ns,
+        "_rels/.rels":
+            '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="%spackage/2006/relationships">'
+            '<Relationship Id="rId1" Type="%sofficeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            '</Relationships>' % (ns, ns),
+        "xl/workbook.xml":
+            '<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="%sspreadsheetml/2006/main" '
+            'xmlns:r="%sofficeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/>'
+            '</sheets></workbook>' % (ns, ns),
+        "xl/_rels/workbook.xml.rels":
+            '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="%spackage/2006/relationships">'
+            '<Relationship Id="rId1" Type="%sofficeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            '</Relationships>' % (ns, ns),
+        "xl/worksheets/sheet1.xml":
+            '<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="%sspreadsheetml/2006/main">'
+            '<sheetData>%s</sheetData></worksheet>' % (ns, body),
+    }
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+write_xlsx("af4-trigger-hat-BOM.xlsx", [list(rows[0].keys())] + [list(r.values()) for r in rows])
+write_xlsx("af4-trigger-hat-centroid.xlsx", [CENT_HDR] + cent)
+
+# ------------------------------------------------------------------ renders
+# What the assembled board should look like, from both faces. The top view is
+# where a backwards jack shows; the bottom view is where the sockets belong.
+for side in ("top", "bottom"):
+    cli("pcb", "render", "--side", side, "--quality", "basic", "--width", "1600",
+        "--height", "1400", "-o", "%s-%s.png" % (STEM, side), BRD)
+
+# ------------------------------------------------------------------- zips
+# Two packages, because PCBWay's cart splits the order into a fabrication item
+# and an assembly item with separate uploads:
+#   <stem>-GERBERS.zip  -> the PCB fabrication item
+#   BOM.xlsx + centroid.xlsx -> the assembly item
+#   <stem>-PCBWay.zip   -> everything in one file, for any other route
+def zip_fixed(path, members):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for src, arc in members:
+            z.write(src, arc)
+gerbers = sorted(os.listdir("gerbers"))
+zip_fixed(STEM + "-GERBERS.zip",
+          [(os.path.join("gerbers", fn), fn) for fn in gerbers] + [("PCBWay-README.txt",) * 2])
+zip_fixed(STEM + "-PCBWay.zip",
+          [(os.path.join("gerbers", fn), "gerbers/" + fn) for fn in gerbers] +
+          [(fn, fn) for fn in ("af4-trigger-hat-BOM.csv", "af4-trigger-hat-centroid.csv",
+                               "PCBWay-README.txt", STEM + "-top.png", STEM + "-bottom.png")])
+print("wrote %s-GERBERS.zip and %s-PCBWay.zip" % (STEM, STEM))

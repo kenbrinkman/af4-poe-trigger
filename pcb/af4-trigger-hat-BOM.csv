@@ -16,6 +16,6 @@ Line#,Quantity Per Part Number,Reference Designator,Part Number,Part Description
 15,1,R5,RC0805FR-07887RL,"Resistor, 887 R, 1%, 1/8 W",0805,SMD,Yageo,RC0805FR-07887RL,,"LM1117 divider, ADJ to GND. Vout = 1.25*(1+887/121) + Iadj*887 = 10.47 V."
 16,1,R6,RC0805FR-071KL,"Resistor, 1.0 k, 1%, 1/8 W",0805,SMD,Yageo,RC0805FR-071KL,,"D3 green LED series resistor. 8.2 mA - APT2012SGC is only 12 mcd at 20 mA, so it needs the current to be readable through the lid sight hole."
 17,1,R7,RC0805FR-076K8L,"Resistor, 6.8 k, 1%, 1/8 W",0805,SMD,Yageo,RC0805FR-076K8L,,"D5 yellow LED series resistor. 1.2 mA - APT2012SYCK is 150 mcd at 20 mA, so it needs far less current than D3 to match it."
-18,1,J1,PJ-079BH,"DC power jack, 5.5 x 2.5 mm, 2.5 mm centre pin, 24 V / 5 A",Right-angle THT,THT,Same Sky (CUI),PJ-079BH,,MUST be the 2.5 mm centre-pin part. Terminal 3 (switch) is unconnected.
-19,1,J2,SJ1-3523N,"Audio jack, 3.5 mm, 3-conductor, right angle",THT,THT,Same Sky (CUI),SJ1-3523N,,Tip = trigger signal. Ring is tied to sleeve on the board.
-20,2,"J3,J4",PPTC101LFBN-RC,"Socket header, 1x10, 2.54 mm, vertical",THT,THT,Sullins,PPTC101LFBN-RC,,Mates the Olimex ESP32-POE-ISO EXT1/EXT2 headers.
+18,1,J1,PJ-079BH,"DC power jack, 5.5 x 2.5 mm, 2.5 mm centre pin, 24 V / 5 A",Right-angle THT,THT,Same Sky (CUI),PJ-079BH,,"MUST be the 2.5 mm centre-pin part. Terminal 3 (switch) is unconnected. TOP face; the plug opening faces OUTWARD, flush with the nearest board edge."
+19,1,J2,SJ1-3523N,"Audio jack, 3.5 mm, 3-conductor, right angle",THT,THT,Same Sky (CUI),SJ1-3523N,,Tip = trigger signal. Ring is tied to sleeve on the board. TOP face; the nose overhangs the nearest board edge by 2.3 mm.
+20,2,"J3,J4",PPTC101LFBN-RC,"Socket header, 1x10, 2.54 mm, vertical",THT,THT,Sullins,PPTC101LFBN-RC,,"FIT FROM THE BOTTOM FACE: plastic bodies under the board, openings facing down, solder joints on the TOP face. Mates the Olimex ESP32-POE-ISO EXT1/EXT2 headers, which enter from below."

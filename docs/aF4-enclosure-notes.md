@@ -1,6 +1,19 @@
 # aF4 Trigger Enclosure — rev D print & assembly notes
 
-Case for the ESP32-POE-ISO plus the rev E trigger hat. Modelled against the
+> **Two cases, one lid.** `af4_enclosure_ocp.py` builds the case for either board revision,
+> selected by `AF4_BOARD_REV` (default **F**):
+>
+> | | rev F board | rev E board (the installed unit) |
+> |---|---|---|
+> | Case file | `aF4-trigger-case-revF.stl` / `.step` | `aF4-trigger-case.stl` / `.step` |
+> | 12 V through the +X wall | Ø7.4 hole on J1's own axis, with a Ø13 × 1.8 U-shaped outside recess for the plug body | D-hole for a DC-099 panel jack at (y −172.50, z +6.00), plus a cable tie post on the floor |
+> | Build and check | `python af4_enclosure_ocp.py` · `python verify_enclosure.py` | `AF4_BOARD_REV=E python af4_enclosure_ocp.py` · `AF4_BOARD_REV=E python verify_enclosure.py` |
+>
+> `aF4-trigger-lid.stl` is byte-identical out of either mode. Everything about the envelope, the
+> standoffs, the stack and the lid below applies to both. The rev F case has not been printed
+> yet. → master reference §15
+
+Case for the ESP32-POE-ISO plus the trigger hat. Modelled against the
 measured `reference/vendor/ESP32-PoE-ISO_Rev_N.step` and against the hat's own KiCad geometry;
 fit verified digitally (zero interference — the build script asserts it). Regenerated at the
 1.5 mm hat lift on Kenny's Mac 2026-09-16 (`cadquery-ocp` 8.0.1): every script check, every solid
@@ -50,13 +63,17 @@ used to be hand-wired inside it is gone.
 - **Input wall (−Y):** RJ45 flush cutout only, jack face in the outer wall plane
   with a 0.5 mm reveal. Inner-face relief pockets clear the latch wings and the
   top shield bump, exactly as in rev C — that fit is proven, so it was left alone.
-- **Long wall (+X):** the hat's two jacks. Barrel jack at y = −116.56, axis 17.82 mm
-  above the case floor datum; 3.5 mm jack at y = −148.50, axis 16.72 mm. Both holes
-  are truncated-teardrop so they bridge without support.
-  - The barrel hole is Ø7.4 with a **Ø13 × 1.8 mm counterbore on the outside**.
-    That thins the wall to 1.2 mm locally, which is what makes the plug seat: full
-    3 mm of wall would have eaten most of the jack's 9.5 mm insertion depth. As
-    built the plug engages **6.9 mm**.
+- **Long wall (+X):** the hat's two jacks. **Rev F case:** barrel jack at y = −115.19,
+  axis at z 19.32; 3.5 mm jack at y = −148.50, axis at z 18.22. Both axes are CUI's STEP
+  models placed by the board file, and the script checks them every run. The 3.5 mm hole is a
+  truncated teardrop so it bridges without support.
+  - The barrel hole is Ø7.4 with a **Ø13 × 1.8 mm recess on the outside, open to the top of
+    the wall** (a full circle would break through the rim by 0.8 mm at this height).
+    That thins the wall to 1.2 mm locally, which is what makes the plug seat: a full
+    3 mm of wall would cost a third of the plug's 9.5 mm barrel. The plug engages
+    **7.8 mm**. The recess takes a plug body up to Ø11 mm.
+  - *(The numbers this bullet carried until 2026-10-09 — y −116.56, 6.9 mm — described the
+    pre-§A4 design, whose J1 datum was the jack's body centre and 1.25 mm off its axis.)*
   - The 3.5 mm hole is Ø6.6 for the jack's 6.0 mm nose. The nose ends 1.2 mm inside
     the outer face, so it is protected rather than proud.
 - **Output wall (+Y):** blank. Nothing exits that end any more.
@@ -178,8 +195,9 @@ the script will tell you if anything now collides.
 | Hat screws | 2 | M3 × 8–10 self-tapping |
 | Wall-mount screws | 2 | #8 or M4, into the tabs |
 
-⚠️ **This stopped being true on 2026-09-18.** Rev E's J1 came back rotated 180°,
-so the 12 V input is now a **DALQUIS DC-099 panel-mount jack** in the +X wall at
+⚠️ **For a rev E board this stopped being true on 2026-09-18** (a rev F board is back to
+"no wiring at all"). Rev E's J1 came back rotated 180°,
+so on those boards the 12 V input is a **DALQUIS DC-099 panel-mount jack** in the +X wall at
 (y −172.50, z +6.00), wired back to J1's pad tails on the hat's underside, with a
 cable tie post on the floor at (143.00, −161.50). Its barrel carries a **flat**,
 so the wall hole is a **D, flat up** — Ø11.90 bored with the wall put back 4.95 mm
@@ -190,7 +208,8 @@ board. → §A4, and items 28 and 29.
 
 ## Assembly order
 
-1. Print the case (the 09-17 lid still fits). Fit the DC-099 **flat up** into
+1. Print the case for your board revision (the 09-17 lid fits both). **Rev F:** test-fit a
+   5.5 mm barrel plug in its hole and skip to the 3.5 mm plug. **Rev E:** fit the DC-099 **flat up** into
    its D-hole and **tighten the 14 mm nut now, while the box is empty**, and
    test-fit a 3.5 mm plug into the trigger hole — a light chase with a round file
    is normal. ⚠️ The +X wall has **no round barrel hole** any more; if the print

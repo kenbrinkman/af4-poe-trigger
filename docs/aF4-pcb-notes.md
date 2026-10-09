@@ -1,4 +1,10 @@
-# aF4 PoE Trigger — rev E PCB (professional assembly)
+# aF4 PoE Trigger — rev F PCB (professional assembly)
+
+> **Which revision?** **Rev F is the board to order** — it is what `pcb/gen_pcb.py` generates
+> and what the `pcb/af4-trigger-hat-rev-F-*.zip` packages contain. **Rev E is the board that was
+> fabricated and is installed**: same circuit, same BOM, but its 12 V jack faces inward and is
+> bypassed by a panel jack, and its sockets were reworked onto the right face by hand. Rev F
+> fixes both in the fab data. It has not itself been fabricated yet. → master reference §15
 
 Rev D replaced the hand-wired 25 × 25 mm protoboard with a real PCB designed for
 PCBWay turn-key assembly. The mechanism is unchanged: PoE ESP32 → GPIO → PhotoMOS
@@ -90,7 +96,7 @@ than assumed equivalent.
 | C1/C2 | Panasonic ECA-1HM100I, one part for both | C1 10 µF 50 V X5R 1206; C2 10 µF 25 V tantalum | No longer one part. C1 is ceramic (fine at the input); C2 must stay tantalum for ESR |
 | F1 | MF-R010, radial | 1206L010/60WR, 1206 | Same 0.10 A hold. 60 V rating |
 | D4 | P6KE15CA, DO-15 | SMBJ13CA, SMB | Bidirectional either way. 13 V standoff still sits above the 10.4 V line — the rev C lesson holds |
-| J1 | DALQUIS DC-099 panel jack + pigtails | PJ-079BH board jack, 5.5 × 2.5, 24 V / 5 A | **Watch the trap:** PJ-002AH and PJ-102AH are the 2.0–2.1 mm parts. Only the "B" suffix parts are 2.5 mm centre pin |
+| J1 | DALQUIS DC-099 panel jack + pigtails | PJ-079BH board jack, 5.5 × 2.5, 24 V / 5 A | **Rev F: at rotation 90, mouth at the board's right-hand edge.** (Rev E placed it at 270, facing inward — §A4.) **Watch the trap:** PJ-002AH and PJ-102AH are the 2.0–2.1 mm parts. Only the "B" suffix parts are 2.5 mm centre pin |
 | J2 | MP3-3501 plug on a captive cable | SJ1-3523N board jack + a commercial 3.5 mm patch cable | Jack is 3-conductor; ring is tied to sleeve on the board, which is what a TS plug does anyway |
 
 ## Isolation
@@ -108,41 +114,50 @@ with no copper, which is free real estate.
 
 ## Ordering from PCBWay
 
-Upload `pcb/af4-trigger-hat-rev-E-PCBWay.zip`. It contains:
+PCBWay's cart splits a turn-key order into a fabrication item and an assembly item, each
+with its own upload:
 
-- `gerbers/` — RS-274X, all layers, plus Excellon drill and a drill map
-- `pcb/af4-trigger-hat-BOM.csv` — PCBWay's turn-key column set, keyed by manufacturer
-  part number
-- `pcb/af4-trigger-hat-centroid.csv` — SMD parts only, per PCBWay's rule; origin at
-  the board's lower-left corner, Y up
-- `pcb/PCBWay-README.txt` — stack-up, finish, and the five things an assembler could
-  get wrong
+| Line item | Upload |
+|---|---|
+| PCB fabrication | `pcb/af4-trigger-hat-rev-F-GERBERS.zip` — RS-274X, all layers, **separate plated and non-plated Excellon drill files**, drill maps, and `PCBWay-README.txt` |
+| PCB assembly | `pcb/af4-trigger-hat-BOM.xlsx` (PCBWay's turn-key column set, keyed by manufacturer part number) and `pcb/af4-trigger-hat-centroid.xlsx` |
 
-Order shape: 5 pieces, 2 layers, 1.6 mm, top side only, full turn-key.
-17 SMD placements plus 4 through-hole parts (28 joints) that they hand-solder.
-20 unique part numbers.
-Expect a parts-availability review email before they quote firm.
+`pcb/af4-trigger-hat-rev-F-PCBWay.zip` is all of that in one file, plus top and bottom renders
+of the assembled board, for any route that takes a single upload.
+
+Order shape: 5 pieces, 57 × 50 mm, 2 layers, 1.6 mm, 1 oz, lead-free HASL or ENIG, full
+turn-key. 17 SMD placements on the top face plus 4 through-hole parts (28 joints) that they
+hand-solder. 20 unique part numbers. Expect a parts-availability review before they quote firm.
+
+**The centroid lists every populated part**, through-hole included, with `Layer` (which face the
+body is on) and `Type` (SMD / THT) columns. J3 and J4 read `bottom`; everything else reads `top`.
+Coordinates are as seen from the top for every row.
+
+**When the assembly-sample photographs arrive, check two things before approving:** both jack
+openings are at the board edge facing outward, and both black 1 × 10 sockets hang *under* the
+board with their solder joints on the top face. Those are the two things rev E got wrong, and
+`pcb/af4-trigger-hat-rev-F-top.png` / `-bottom.png` show what right looks like.
 
 ## Verification status
 
-`pcb/gen_pcb.py` → KiCad 7 → DRC via `pcbnew.WriteDRCReport`:
+`pcb/gen_pcb.py` → `pcb/post.py` → `pcb/check_jacks.py` → `pcb/make_package.py`, on KiCad 9:
 
-- clearance: 0
-- courtyard overlaps: 0
-- hole clearance / hole-to-hole: 0
-- copper-to-edge: 0
-- unconnected items: 0
-- solder-mask bridges: 0
-
-Remaining flags are silkscreen cosmetics (text near footprint outlines) and
-"library footprint differs from library", which is expected — the footprints are
-placed programmatically with nets attached.
+- **DRC (`post.py`, exits non-zero on any of these):** clearance 0, courtyard overlaps 0, hole
+  clearance / hole-to-hole 0, copper-to-edge 0, unconnected 0, solder-mask bridges 0. The 35
+  remaining flags are silkscreen cosmetics (text near footprint outlines).
+- **Back-side placement (`post.py`):** J3 and J4 are compared against pcbnew's own flip of the
+  library footprint — graphics, pads and orientation — and the two live pins are checked against
+  the Olimex header positions.
+- **Jack orientation (`check_jacks.py`):** a plug solid is pushed into each jack's vendor STEP
+  model, placed where the board file puts it, from outside the board edge. Zero interference
+  passes; the same plug from the other side must collide. **This check fails on the fabricated
+  rev E board**, which is the point of it. → master reference §15.2
 
 **One thing DRC does not catch, found by inspecting the drill file:** KiCad's
 SJ1-3523N footprint specifies **0.40 mm-wide plated slots** for the jack's blade
 terminals, and the PJ-079BH's shield tabs ask for 0.60 mm. Both are below what a
 fab will route — PCBWay's minimum is around 1.0 mm milled / 0.5 mm drilled — so
-the order would have come back as an engineering query at best. `pcb/gen_pcb.py` now
+the order would have come back as an engineering query at best. `pcb/gen_pcb.py`
 enforces `MIN_SLOT = 0.70 mm` on every plated slot and prints what it widened:
 
 ```
@@ -154,8 +169,9 @@ enforces `MIN_SLOT = 0.70 mm` on every plated slot and prints what it widened:
 ```
 
 Worst-case annular ring after widening is 0.25 mm, comfortably inside standard
-capability, and the smallest tool in the drill file is now 0.45 mm — the stitching
-vias, which is an ordinary drill rather than a slot.
+capability, and the smallest tool in the drill file is 0.45 mm — the stitching
+vias, which is an ordinary drill rather than a slot. J1's three terminal slots are 0.80 mm
+as the library draws them; the fab note lists all three slot sizes so the mix is not queried.
 
 ## Mounting
 
@@ -185,10 +201,11 @@ lift sets where the hat sits — its underside at z 14.12 (12.62 before the lift
 barrel jack's crown ends up 2.08 mm below the lid. If you ever substitute a different 1 × 10 socket, change
 `HAT_Z` and re-run — the script will tell you what now collides.
 
-One detail worth knowing: the barrel-jack hole has a **Ø13 × 1.8 mm counterbore on
-the outside**, thinning the wall to 1.2 mm locally. Without it, 3 mm of wall would
-have eaten most of the jack's 9.5 mm insertion depth. As built the plug engages
-6.9 mm.
+One detail worth knowing, **for the rev F case** (`aF4-trigger-case-revF.stl`): the
+barrel-jack hole has a **Ø13 × 1.8 mm recess on the outside**, open to the top of the wall,
+thinning the wall to 1.2 mm locally. Without it, 3 mm of wall would have eaten a third of the
+plug's 9.5 mm barrel. With it the plug engages **7.8 mm**. The rev E case
+(`aF4-trigger-case.stl`) has no barrel hole at all — its 12 V comes in on a panel jack.
 
 ## Board notes and standing cautions
 
@@ -206,16 +223,16 @@ have eaten most of the jack's 9.5 mm insertion depth. As built the plug engages
    MPN. Fill them in only if you want to buy any of it yourself.
 4. The two protoboard SVGs and `archive/rev-c-protoboard/protoboard 20x20.stl` describe hardware that no
    longer exists. Kept as rev C history; don't build from them.
-5. **`pcb/gen_pcb.py` and `pcb/af4-trigger-hat.kicad_pcb` now differ by one silkscreen
-   string.** The script says "10.4V 20s pulse"; the fabricated boards say 10s,
-   because the firmware timing changed on 2026-09-01 after the Gerbers shipped.
-   The board file and the Gerbers are the fabricated rev E and are correct as
-   they stand — **do not regenerate them to close the gap.** Re-running the
-   script starts the next revision.
+5. **`pcb/af4-trigger-hat.kicad_pcb` is rev F and is exactly what `pcb/gen_pcb.py` generates.**
+   The fabricated rev E board file is kept, frozen, at
+   `pcb/af4-trigger-hat-backups/af4-trigger-hat-rev-E-as-fabricated.kicad_pcb`, and its Gerbers
+   in `pcb/af4-trigger-hat-rev-E-GERBERS.zip`. **Once rev F fab data is sent to a fab, the letter
+   F is spent** — any later change is rev G.
 
 ## The order
 
-*Order progress is live state and lives in `STATUS.md`; this section records what was bought.*
+*Order progress is live state and lives in `STATUS.md`; this section records what was bought.
+**Only rev E has ever been ordered.***
 
 Rev E went to PCBWay as order **YB1800644**, placed and paid
 2026-09-02, $169.95 all-in for five assembled boards. The engineering question on

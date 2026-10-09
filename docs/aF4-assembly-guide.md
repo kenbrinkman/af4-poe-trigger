@@ -1,6 +1,18 @@
-# aF4 PoE Trigger — Assembly Guide (rev E)
+# aF4 PoE Trigger — Assembly Guide (rev E and rev F)
 
-Build sequence for the ESP32-POE-ISO feeder trigger with the rev E PCB hat.
+Build sequence for the ESP32-POE-ISO feeder trigger with the PCB hat.
+
+> **Which board is in your hand?** Read the silkscreen under the title.
+>
+> | | **rev F** — any board ordered from this repository now | **rev E** — the five fabricated 2026-09 |
+> |---|---|---|
+> | 12 V input | **J1 on the hat.** Its opening is at the board edge; the plug goes straight in through the wall | J1 faces inward and is **dead**. 12 V comes in on a panel jack wired to J1's pad tails (§A4) |
+> | Case to print | `hardware/enclosure/aF4-trigger-case-revF.stl` | `hardware/enclosure/aF4-trigger-case.stl` |
+> | Lid | `hardware/enclosure/aF4-trigger-lid.stl` — the same part | the same part |
+> | Soldering | the two Olimex headers, nothing else | the two headers, plus the 12 V pair onto J1's pad tails |
+>
+> Everything below marked **rev E only** is the panel-jack repair. **On a rev F board, skip it.**
+> Rev F has not been built yet — the first build should be read against master reference §15.4.
 Companion docs: `aF4-esp32-trigger-BOM.md` (parts), `aF4-pcb-notes.md`
 (board design and PCBWay ordering), `aF4-enclosure-notes.md` (print details),
 `aF4-reference.md` (feeder specs and measured values).
@@ -21,12 +33,14 @@ supply, a trimmer tool.
 
 ## 1. Print the enclosure
 
-Print `hardware/enclosure/aF4-trigger-case.stl` and `hardware/enclosure/aF4-trigger-lid.stl` in PETG, orientations as
+Print the case for your board revision (table above) and `hardware/enclosure/aF4-trigger-lid.stl` in PETG, orientations as
 exported, no supports. 3 walls, 15–25 % infill, 0.2 mm layers.
 
 Before going further, test-fit into the +X long wall:
 
-- a 5.5 × 2.5 barrel plug into the counterbored hole,
+- **rev F:** a 5.5 × 2.5 barrel plug into the round hole with the U-shaped recess around it.
+  The recess takes a plug body up to Ø11 mm,
+- **rev E only:** the DC-099 panel jack into its D-shaped hole, flat up,
 - a 3.5 mm plug into the smaller hole.
 
 A light chase with a round file is normal on a first print.
@@ -102,16 +116,21 @@ The hat arrives populated. Give it thirty seconds:
 
 - **C2 polarity** — the tantalum's stripe/+ end must face the 10.4 V rail (pad 1,
   marked on the silkscreen).
-- ⚠️ **J1 is fitted backwards on every rev E board and is DEAD.** Its bore faces
+- **rev F: both jack openings are at the board's edge, facing outward, and both black
+  sockets hang under the board.** If J1's opening faces the middle of the board, or the sockets
+  stand on the top face, stop — that is rev E's fault in a board that should not have it.
+- ⚠️ **rev E only: J1 is fitted backwards on every rev E board and is DEAD.** Its bore faces
   into the middle of the hat. Do not try to plug anything into it, and do not
   remove it. The 12 V feed comes in through a panel-mount jack in the +X wall,
   wired to J1's pad tails on the hat's **underside**. → §A4
 - **U1 pin 1** dot toward the ESP32 side of the board.
 - Nothing bridging the copper-free isolation band running down the middle.
 
-Meter, board unpowered: **the +12 V pad tail to J2 sleeve should read open**
+Meter, board unpowered: **the +12 V pad tail (J1 pad 1) to J2 sleeve should read open**
 (the PhotoMOS is off and the LM1117 is unpowered). Between the 12 V test pad and
 GND you will read the reverse-polarity diode, not a short.
+
+*The next two paragraphs are **rev E only** — a rev F board has no 12 V leads to route.*
 
 🚫 **Route the 12 V leads DOWN, never across the hat's right-hand edge.** There is **0.50 mm**
 between the hat edge (x 146.15) and the case's inner wall (146.65) — a lead laid over it is
@@ -197,7 +216,7 @@ test pad on the power side of the board (TP4), not to the ESP32's ground.
 
 | # | Check | Expect |
 |---|---|---|
-| 6.1 | Splitter tap plugged into the **12 V panel jack** in the +X wall (J1 is dead, §A4) | Green LED (D3) lit |
+| 6.1 | Splitter tap plugged into the 12 V input in the +X wall — **J1 itself on rev F; the panel jack on rev E** (where J1 is dead, §A4) | Green LED (D3) lit |
 | 6.2 | TP1 (12 V) to TP4 | **11.4–12.0 V** (12 V less the Schottky drop) |
 | 6.3 | TP2 (10.4 V) to TP4 | **10.0–10.9 V.** This is the check that matters — it confirms the R4/R5 divider |
 | 6.4 | TP3 (tip) to TP4, at rest | 0 V, and the yellow LED (D5) dark |

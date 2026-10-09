@@ -44,78 +44,84 @@ one pass.
 > 🔑 **Do not read this file whole.** Find the section here, then read only its
 > line range. Numbers drift — confirm with `grep -n "^### 2.4" <file>`.
 
-  - §A1 U1 is on the wrong footprint — the board cannot be built `[AUDIT]` — L126
-  - §A1.1 FIXED — a project-local footprint built from Panasonic's drawing — L144
-  - §A1.2 Rejected: `SO-4_4.4x4.3mm_P2.54mm`, matched on dimensions but not on pad shape — L167
-  - §A1.3 Isolation, re-derived `[AUDIT]` — L196
-  - §A2 `pcb/gen_pcb.py` says `SMAJ15A` for D2; everything else says `SMAJ13A` `[AUDIT]` — L218
-  - §A3 J3/J4 are built on the wrong face — the fab data cannot carry a THT mounting side `[EQ]` — L229
-  - §A3.1 Rework verified from photographs, and accepted with two defects open `[EQ] 2026-09-12` — L286
-  - §A3.2 The EQ closed and the order shipped `[EQ] 2026-09-14` — L334
-  - §A4 J1, the 12 V barrel jack, faces inboard on all five boards `[CAD] 2026-09-18` — L380
-- **§1 What the system must do** — L576
-  - §1.1 Requirements — L584
-  - §1.2 Measured facts about the port — L595
-  - §1.3 ⚠️ `[VENDOR] 2026-09-01` inD publishes THREE different hold times — L612
-  - §1.4 ✅ `[VENDOR] 2026-09-01` RESOLVED — and the assumption was backwards — L652
-- **§2 Circuit** — L681
-  - §2.1 Regulator — the calculation that matters — L728
-  - §2.2 Load on the 10.4 V rail — L761
-  - §2.3 PhotoMOS drive — L812
-  - §2.4 The GPIO13 problem — why the trigger is on GPIO32 — L837
-  - §2.5 Protection — L879
-  - §2.6 Indicator LEDs — L902
-- **§3 Bill of materials — with verification status** — L936
-  - §3.1 Sourcing traps recorded — L965
-  - §3.2 Bought separately (not on the board) — L973
-- **§4 Board** — L981
-  - §4.1 Geometry from vendor CAD `[CAD]` — L999
-  - §4.2 Verification status of the board — L1009
-  - §4.3 Isolation — L1031
-  - §4.4 The ordered board re-checked on KiCad 9.0.7 `[MEAS] 2026-09-17` — L1044
-- **§5 Firmware** — L1079
-  - §5.1 The safety architecture — L1085
-  - §5.2 Timing check against the spec `[CALC]` — L1102
-  - §5.3 ✅ `[AUDIT]` The lockout did not survive a reboot — CLOSED 2026-09-01 — L1122
-  - §5.4 ✅ `[AUDIT]` The web server was a second, unauthenticated control path — CLOSED 2026-09-01 — L1146
-  - §5.5 ✅ The related hygiene problem — the worse one — CLOSED 2026-09-02 — L1157
-  - §5.6 `[AUDIT]` Held-high failure modes are bounded — the design's best safety property — L1175
-  - §5.7 Home Assistant integration — L1186
-- **§6 Enclosure** — L1267
-  - §6.1 The vertical stack — the governing dimension — L1275
-  - §6.2 Two details that are easy to lose — L1310
-  - §6.3 The hat collided with an Olimex capacitor — raised 1.5 mm `[MEAS] 2026-09-16` — L1328
-  - §6.4 Lid label turned to read portrait `2026-09-16` — L1441
-- **§7 Errors already found and fixed** — L1461
-  - §7.1 The inverse failure mode, named 2026-09-02 — L1496
-- **§8 Open items** — L1516
-  - §8.1 Commissioning gate (from `docs/aF4-assembly-guide.md` §6) — L1569
-- **§9 Repository map** — L1600
-  - §9.1 Toolchain constraints worth knowing — L1623
-  - §9.2 The toolchain under Claude Code on the Mac `[MEAS] 2026-09-17` — L1638
-- **§10 Audit status** — L1680
-  - §10.1 Still unverified after the audit — L1696
-  - §10.2 Bench work still unrun (`docs/aF4-meter-test-battery.md`) — L1730
-- **§11 The PoE board was replaced `[MEAS] 2026-09-18`** — L1742
-  - §11.1 Every board has two MACs, three apart, and the two systems use different ones — L1757
-  - §11.2 Home Assistant migrates the device; it does not need a delete and re-add — L1776
-  - §11.3 The OPNsense reservation is one line — L1798
-  - §11.4 The OTA password rotation, and the character that broke it — L1810
-  - §11.5 The standing corrections — L1835
-- **§12 Commissioning passed, end to end `[MEAS] 2026-09-18`** — L1857
-  - §12.1 Polarity, settled by meter — L1870
-  - §12.2 The numbers — L1881
-  - §12.3 The reef system is plumbed and running — L1918
-  - §12.4 What a manual feed deliberately does not touch — L1937
-  - §12.5 The decision taken, and the one question it opens — L1951
-  - §12.6 The standing corrections — L1965
-- **§13 The retired board was erased `[MEAS] 2026-09-19`** — L1981
-  - §13.1 Erase, don't overwrite — and verify by read-back — L2004
-  - §13.2 What survives, and what it means for reuse — L2020
-  - §13.3 The standing corrections — L2041
-- **§14 The case is closed, mounted, and the system is live `[MEAS] 2026-09-19`** — L2054
-  - §14.1 The 23:45 "missed feed(s)" alert was correct, and cannot recur — L2084
-  - §14.2 The standing corrections — L2102
+  - §A1 U1 is on the wrong footprint — the board cannot be built `[AUDIT]` — L132
+  - §A1.1 FIXED — a project-local footprint built from Panasonic's drawing — L150
+  - §A1.2 Rejected: `SO-4_4.4x4.3mm_P2.54mm`, matched on dimensions but not on pad shape — L173
+  - §A1.3 Isolation, re-derived `[AUDIT]` — L202
+  - §A2 `pcb/gen_pcb.py` says `SMAJ15A` for D2; everything else says `SMAJ13A` `[AUDIT]` — L224
+  - §A3 J3/J4 are built on the wrong face — the fab data cannot carry a THT mounting side `[EQ]` — L235
+  - §A3.1 Rework verified from photographs, and accepted with two defects open `[EQ] 2026-09-12` — L292
+  - §A3.2 The EQ closed and the order shipped `[EQ] 2026-09-14` — L340
+  - §A4 J1, the 12 V barrel jack, faces inboard on all five boards `[CAD] 2026-09-18` — L386
+- **§1 What the system must do** — L585
+  - §1.1 Requirements — L593
+  - §1.2 Measured facts about the port — L604
+  - §1.3 ⚠️ `[VENDOR] 2026-09-01` inD publishes THREE different hold times — L621
+  - §1.4 ✅ `[VENDOR] 2026-09-01` RESOLVED — and the assumption was backwards — L661
+- **§2 Circuit** — L690
+  - §2.1 Regulator — the calculation that matters — L737
+  - §2.2 Load on the 10.4 V rail — L770
+  - §2.3 PhotoMOS drive — L821
+  - §2.4 The GPIO13 problem — why the trigger is on GPIO32 — L846
+  - §2.5 Protection — L888
+  - §2.6 Indicator LEDs — L911
+- **§3 Bill of materials — with verification status** — L945
+  - §3.1 Sourcing traps recorded — L974
+  - §3.2 Bought separately (not on the board) — L982
+- **§4 Board** — L990
+  - §4.1 Geometry from vendor CAD `[CAD]` — L1008
+  - §4.2 Verification status of the board — L1018
+  - §4.3 Isolation — L1040
+  - §4.4 The ordered board re-checked on KiCad 9.0.7 `[MEAS] 2026-09-17` — L1053
+- **§5 Firmware** — L1088
+  - §5.1 The safety architecture — L1094
+  - §5.2 Timing check against the spec `[CALC]` — L1111
+  - §5.3 ✅ `[AUDIT]` The lockout did not survive a reboot — CLOSED 2026-09-01 — L1131
+  - §5.4 ✅ `[AUDIT]` The web server was a second, unauthenticated control path — CLOSED 2026-09-01 — L1155
+  - §5.5 ✅ The related hygiene problem — the worse one — CLOSED 2026-09-02 — L1166
+  - §5.6 `[AUDIT]` Held-high failure modes are bounded — the design's best safety property — L1184
+  - §5.7 Home Assistant integration — L1195
+- **§6 Enclosure** — L1276
+  - §6.1 The vertical stack — the governing dimension — L1284
+  - §6.2 Two details that are easy to lose — L1319
+  - §6.3 The hat collided with an Olimex capacitor — raised 1.5 mm `[MEAS] 2026-09-16` — L1337
+  - §6.4 Lid label turned to read portrait `2026-09-16` — L1450
+- **§7 Errors already found and fixed** — L1470
+  - §7.1 The inverse failure mode, named 2026-09-02 — L1505
+- **§8 Open items** — L1525
+  - §8.1 Commissioning gate (from `docs/aF4-assembly-guide.md` §6) — L1578
+- **§9 Repository map** — L1609
+  - §9.1 Toolchain constraints worth knowing — L1637
+  - §9.2 The toolchain under Claude Code on the Mac `[MEAS] 2026-09-17` — L1652
+- **§10 Audit status** — L1696
+  - §10.1 Still unverified after the audit — L1712
+  - §10.2 Bench work still unrun (`docs/aF4-meter-test-battery.md`) — L1746
+- **§11 The PoE board was replaced `[MEAS] 2026-09-18`** — L1758
+  - §11.1 Every board has two MACs, three apart, and the two systems use different ones — L1773
+  - §11.2 Home Assistant migrates the device; it does not need a delete and re-add — L1792
+  - §11.3 The OPNsense reservation is one line — L1814
+  - §11.4 The OTA password rotation, and the character that broke it — L1826
+  - §11.5 The standing corrections — L1851
+- **§12 Commissioning passed, end to end `[MEAS] 2026-09-18`** — L1873
+  - §12.1 Polarity, settled by meter — L1886
+  - §12.2 The numbers — L1897
+  - §12.3 The reef system is plumbed and running — L1934
+  - §12.4 What a manual feed deliberately does not touch — L1953
+  - §12.5 The decision taken, and the one question it opens — L1967
+  - §12.6 The standing corrections — L1981
+- **§13 The retired board was erased `[MEAS] 2026-09-19`** — L1997
+  - §13.1 Erase, don't overwrite — and verify by read-back — L2020
+  - §13.2 What survives, and what it means for reuse — L2036
+  - §13.3 The standing corrections — L2057
+- **§14 The case is closed, mounted, and the system is live `[MEAS] 2026-09-19`** — L2070
+  - §14.1 The 23:45 "missed feed(s)" alert was correct, and cannot recur — L2100
+  - §14.2 The standing corrections — L2118
+- **§15 Rev F: the board that works as ordered `[CAD] 2026-10-09`** — L2131
+  - §15.1 What changed, and what did not — L2142
+  - §15.2 The check that can fail — L2176
+  - §15.3 How to order it — L2217
+  - §15.4 What rev F does not prove, and what it did not take — L2256
+  - §15.5 What this does not change — L2283
 
 <!-- /SECTION-INDEX -->
 
@@ -563,6 +569,9 @@ geometry. The case's external envelope is unchanged at 65.2 × 117.0 × 39.9 mm,
 lid still mates. **Print the case only.**
 
 #### Carried to rev F
+
+> ✅ **Done 2026-10-09 — rev F exists.** The first two bullets and item 24 are in the fab data
+> and checked against the vendor models; what was *not* taken is listed in §15.4. → §15
 
 - **J1 to rotation 90**, with the body re-placed so the nose overhangs the right edge. This is a
   re-layout of that corner, not a nudge: at rot 90 the pin column moves to x ≈ 135.8.
@@ -1552,12 +1561,12 @@ open items as readily as it misses closed ones.** Check reality before adding a 
 | 16 | ~~Rotate the OTA password~~ — ✅ **CLOSED 2026-09-18.** All three credentials are now rotated and verified live. `af4_api_key` and the web password went over OTA on 2026-09-02; `af4_ota_password` rotated at the serial flash of the **replacement** board (§11.4) and was then proven end to end by a successful Device Builder OTA install — the one credential OTA cannot change, verified by the path that needs it. The first attempt failed `authentication is invalid` because the chosen password contained YAML-significant characters, so the Mac and Device Builder secrets stores resolved to different strings; a punctuation-free `openssl rand -hex 24` value pasted into both fixed it. The old values remain in git history and are worthless by design | — |
 | 17 | ~~Missed-feed alert in HA~~ — **ALREADY CLOSED, and this item should never have been opened.** `automation.reef_tank_feeder_health_watchdog` has done it since 2026-08-27: a 23:45 counter-vs-elapsed-feed-times backstop, plus a board-offline branch. The scheduled-feed automation independently notifies on skip and on unacknowledged press. Read from HA 2026-09-02; the work existed and was simply never written back to this repo | — |
 | 18 | **R5 runs at 77 % of an 0805's 125 mW rating.** A 0.25 W part is a drop-in; raising the divider impedance is NOT available, it is the minimum-load ballast. **Window has now closed for this run** — boards are in fabrication | No — note for a future rev |
-| 19 | Silkscreen on the fabbed rev E boards reads **"10.4V 10s pulse"**. Corrected in `pcb/gen_pcb.py` for any future rev; the five boards in fabrication will carry the old string | No — cosmetic, and unfixable now |
+| 19 | ✅ **CLOSED 2026-10-09 for any board ordered from now on** — rev F's silkscreen reads "20s" (§15). The five rev E boards keep the old string for good. *As opened:* Silkscreen on the fabbed rev E boards reads **"10.4V 10s pulse"**. Corrected in `pcb/gen_pcb.py` for any future rev; the five boards in fabrication will carry the old string | No — cosmetic, and unfixable now |
 | 20 | **No dispense confirmation.** Everything in §5 confirms the pulse was *sent*; nothing confirms food came out. An over-temperature fault would be invisible and never self-clears. A power-monitoring smart plug on the 12 V supply is the only fix short of opening the unit | No — the last unmonitored failure direction |
 | 21 | ~~Read the recalculated ship date off the PCBWay order page~~ — **CLOSED 2026-09-14, overtaken rather than answered.** The page never published a recalculated date: the "Estimated Finish Time" reminder still read 2026-09-29 on the day the order shipped, because that field is not maintained. The boards shipped 2026-09-14, 12 days after the order was placed against a 26–28 day quote (§A3.2). Added to the registry 2026-09-05; it had been carried only in the handoff, which numbered it 20 — a number already spent on dispense confirmation | — |
-| 22 | `pcb/gen_pcb.py` stray "exclude from BOM/pos" flags on J2. Added to the registry 2026-09-05; the handoff numbered it 9, a number already spent on the closed `web_server: auth:` item | No |
+| 22 | ✅ **CLOSED 2026-10-09** in rev F: `place()` keeps only the mount type from a library footprint's `attr`, and `pcb/post.py` fails the build if any populated part carries either flag (§15). *As opened:* `pcb/gen_pcb.py` stray "exclude from BOM/pos" flags on J2. Added to the registry 2026-09-05; the handoff numbered it 9, a number already spent on the closed `web_server: auth:` item | No |
 | 23 | ~~J3/J4 built on the wrong face~~ — **CLOSED 2026-09-12.** Rework requested 2026-09-11 (§A3), reply sent 08:17 the same day, one reworked board photographed and verified 2026-09-12: bodies on the bottom face, joints on top, pin 1 unchanged, both seated flush and square (§A3.1). Two workmanship defects were left open deliberately and rolled into item 26 rather than reworked again | — |
-| 24 | **Move the J3/J4 footprints to `B.Cu`** (silkscreen to `B.SilkS`) in `pcb/gen_pcb.py`, rewrite the `PCBWay-README.txt` ASSEMBLY line to name the face by designator, and add the THT parts to the centroid with a side column. The fix for the *cause* of item 23, as opposed to this run's rework | No — but it is the only thing that stops item 23 recurring |
+| 24 | ✅ **CLOSED 2026-10-09** in rev F, all four parts of it: footprints on `B.Cu` with silkscreen on `B.SilkS`, the face named by designator in `pcb/PCBWay-README.txt` (critical note 1), the THT parts in the centroid with `Layer` and `Type` columns, and the face written on both silkscreens (§15). *As opened:* **Move the J3/J4 footprints to `B.Cu`** (silkscreen to `B.SilkS`) in `pcb/gen_pcb.py`, rewrite the `PCBWay-README.txt` ASSEMBLY line to name the face by designator, and add the THT parts to the centroid with a side column. The fix for the *cause* of item 23, as opposed to this run's rework | No — but it is the only thing that stops item 23 recurring |
 | 25 | ~~D3/D5 LED polarity unverified~~ — ✅ **CLOSED 2026-09-18 on the build board.** Resolved exactly where it was routed: **D3 lit at 6.1 and D5 lit at 6.5.** Both indicators are the right way round. Referred to PCBWay 2026-09-11 and explicitly released 2026-09-12 so it could not hold the EQ open — the right call, since commissioning answered it for nothing. ⚠️ Verified on the **built board only**; the other four are untested and the question would return with them | — |
 | 26 | **Inspect all five boards on arrival and select the best one to build** — do not assume board 1, and **check the J3/J4 mounting face on every board**: only the reworked sample was ever photographed (§A3.2). Two known defects on every board, accepted rather than reworked (§A3.1): pin 10 of each socket row carries excess solder with burnt flux, and the bottom face has uncleaned flux residue at that end. Reflow the two joints, clean with IPA, and check the ten J3 joints that the photograph could not grade. Do this **before** the item-12 header work, in the same bench session | No — but it gates a clean commissioning run |
 | 28 | ✅ **CLOSED same day, 2026-09-18.** Nothing was ordered: Kenny already had six **DALQUIS DC-099** panel jacks, the same part rev C used, with 150 mm of 18 AWG pre-soldered leads. Calipered, the `PJ_*` block set, `PJ_DIMS_VERIFIED` flipped, both scripts re-run and the exports regenerated. The measurement also revealed a **flat on the barrel**, which replaced the printed anti-rotation scheme with a D-hole. Flange Ø and body Ø remain uncalipered upper bounds and gate nothing. → §A4 | — |
@@ -1611,10 +1620,15 @@ input, where the output lands at ~10.5 V regardless of R4/R5, and the divider is
 | `hardware/enclosure/af4_enclosure_ocp.py` | Parametric enclosure source, self-checking. Needs `cadquery-ocp` — Mac only |
 | `hardware/enclosure/verify_enclosure.py` | Checks the exported case/lid STLs against the parameters, measured parts and vendor mesh. numpy only — runs anywhere (§6.3) |
 | `pcb/gen_pcb.py` | **Source of truth for the board.** Edit this, not the `.kicad_pcb` |
-| `pcb/post.py` | Fills copper pours, runs DRC |
-| `pcb/make_package.py` | Generates BOM, centroid, fab notes, zip |
-| `pcb/af4-trigger-hat-rev-E-GERBERS.zip` | **What was actually uploaded** to the PCB-fabrication line item |
-| `pcb/af4-trigger-hat-rev-E-PCBWay.zip` | The all-in-one package. Byte-identical fab data, but **not** the file that was uploaded |
+| `pcb/post.py` | Fills copper pours, runs DRC, and checks the back-side placement against pcbnew. Exits non-zero on any DRC error (§15) |
+| `pcb/check_jacks.py` | Pushes plug solids into the vendor STEP models of J1/J2 as the board file places them. **The check rev E did not have** (§15.2). Needs `cadquery-ocp` |
+| `pcb/make_package.py` | Plots Gerbers and drill, then generates BOM, centroid, fab notes, renders and both zips |
+| `pcb/af4-trigger-hat-rev-F-GERBERS.zip` | **Rev F — what to upload** to the PCB-fabrication line item (§15.3) |
+| `pcb/af4-trigger-hat-rev-F-PCBWay.zip` | Rev F, everything in one file, renders included |
+| `pcb/af4-trigger-hat-rev-E-GERBERS.zip` | **What was actually uploaded** for the fabricated rev E boards. Frozen |
+| `pcb/af4-trigger-hat-rev-E-PCBWay.zip` | The rev E all-in-one package. Byte-identical fab data, but **not** the file that was uploaded |
+| `pcb/af4-trigger-hat-backups/af4-trigger-hat-rev-E-as-fabricated.kicad_pcb` | The rev E board file exactly as fabricated — `pcb/af4-trigger-hat.kicad_pcb` is rev F from 2026-10-09 |
+| `hardware/enclosure/aF4-trigger-case-revF.stl` | The case for a rev F board. `aF4-trigger-case.stl` remains the installed rev E case; the lid is shared (§15.1) |
 | `pcb/pcbway-order-YB1800644.md` | Order, quote, EQ and payment record |
 | `tools/section_index.py` | Regenerates this document's section index; `--check` for staleness. Run by Claude Code hooks (§9.2) |
 | `.claude/settings.json` | Claude Code project settings: no commit attribution, secrets unreadable, `git push` allowed and force pushes ask, section-index hooks (§9.2) |
@@ -1653,7 +1667,9 @@ project. Each line below was checked on the Mac on 2026-09-17.
 
 **What this changes, and what it does not:**
 
-- **`pcb/make_package.py` and `pcb/post.py` can probably run locally again**, under KiCad's
+- ✅ **Superseded 2026-10-09: all three board scripts now run on the Mac under KiCad 9, and rev F
+  was produced with them (§15).** *As written 2026-09-17:*
+  **`pcb/make_package.py` and `pcb/post.py` can probably run locally again**, under KiCad's
   bundled Python. **Not yet exercised.** (KiCad 9 *has* since read, DRC'd and re-exported the
   committed board without changing a pixel of fab output — §4.4. The generator scripts themselves
   are still unrun.) The committed board was produced by KiCad 7-era
@@ -2109,3 +2125,166 @@ predate the toggle would also teach it to ignore a real outage that straddled a 
 - **A missed-feed alert dated to a day the toggle was flipped mid-day is expected.** → §14.1
 - **The installed-enclosure details are reported, not measured here.** If a dimension ever matters
   again — pipe length, standoff engagement — measure the part, do not cite this section (§6.3).
+
+---
+
+## 15. Rev F: the board that works as ordered `[CAD] 2026-10-09`
+
+Kenny asked for the files to be brought to the state where **someone else can order this PCB and
+have it work out of the box**. The installed unit has worked perfectly since it went in — Kenny's
+report, 2026-10-09, not re-measured here — but it runs on a rev E board carrying a repair (§A4), built from fab data that needed a factory rework
+on the way (§A3). Neither is something a stranger ordering from this repository could know to
+do. Rev E's letter is spent (`.claude/CLAUDE.md` lesson 6), so the corrected design is **rev F**.
+
+**Rev F has not been fabricated.** Everything below is verified against tools and vendor models;
+none of it is verified against a board in the hand. §15.4 says exactly where that line falls.
+
+### 15.1 What changed, and what did not
+
+| | Rev E, as fabricated | Rev F |
+|---|---|---|
+| **J1** barrel jack | `(144.00, 121.00)` rot **270** — bore opens at x 133.68, into the board | `(135.80, 112.00)` rot **90** — mouth at x **146.12**, 0.03 mm inside the right-hand edge; axis at KiCad y **115.19**, 3.60 mm above the board |
+| `+12V_RAW` | four segments round the old jack | one segment, J1 pad 1 → F1 pad 1 at y 112.00 |
+| **J3 / J4** sockets | on `F.Cu` — built on the top face, reworked by hand (§A3) | on **`B.Cu`**, silkscreen on `B.SilkS`. Pin 1 in the same hole |
+| Silkscreen | "rev E", "10.4V 10s pulse" | "rev F", "10.4V **20s** pulse", and the socket face stated on both faces |
+| J2 footprint flags | exclude-from-BOM and exclude-from-position | neither (item 22) |
+| Centroid | 17 SMD rows, no THT | 17 SMD + 4 THT rows, `Layer` and `Type` columns; J3/J4 read `bottom` |
+| Drill | one mixed-plating Excellon | **separate** `-PTH.drl` and `-NPTH.drl` |
+| Fab note | "Sides populated: top only"; slots "0.70 mm as drawn" | names the J3/J4 face by designator; lists all three slot sizes |
+
+**Not changed:** the outline, both mounting holes, every net, every other placement, the BOM
+(20 lines, 21 parts, the same MPNs), the isolation band and everything in it. A pad-by-pad diff of
+rev F against the fabricated board (`pcbnew`, every pad, track, zone outline and drawing) shows
+exactly the J1 pads, the `+12V_RAW` track, the J3/J4 layer and the strings above — plus one thing
+nobody asked for: **KiCad 9's library draws C2's 3528 pads 1.34 × 2.39 mm where KiCad 7's drew
+1.325 × 2.35**, and J3/J4's round pads are now typed "circle" rather than "oval 1.7 × 1.7". Same
+part, same land centres to 2.5 µm, no electrical meaning.
+
+**The enclosure follows the board.** `hardware/enclosure/af4_enclosure_ocp.py` now takes
+`BOARD_REV` (environment `AF4_BOARD_REV`, default **F**):
+
+- **F** — the +X wall gets a Ø7.4 hole on J1's axis (enclosure y −115.19, z 19.32) and a Ø13 × 1.8
+  outside recess for the plug body, **drawn as a U open to the top of the wall**: a round
+  counterbore breaks out of the rim by 0.8 mm at that height, which is what the retired 09-17
+  case did by accident. No panel-jack hole, no tie post. Plug engagement **7.77 mm** of 9.5.
+  Exports `aF4-trigger-case-revF.stl` / `.step`.
+- **E** — the case of §A4, unchanged. Re-run in this mode on 2026-10-09: both STLs come out
+  **byte-identical** to the committed exports and the four STEP files differ only in their
+  timestamp line. **The installed case is exactly what it was.**
+- **The lid is one part for both** — byte-identical out of either mode.
+
+### 15.2 The check that can fail
+
+§A4's lesson was that three checks covered J1 and none could fail. Rev F's answer is
+`pcb/check_jacks.py`, and the test of it is that it **fails on rev E**:
+
+- It reads where each jack sits from the board file, and what each jack is from **the
+  manufacturer's STEP model, by the path the footprint itself names**. Nothing about the jacks is
+  typed into it. The only project-side numbers are the mating plugs' own nominal sizes.
+- It builds the plug as a solid — a Ø5.5 tube with a Ø2.5 bore for J1, a Ø3.5 pin for J2, 0.10 mm
+  radial slack — pushes it in from outside the right-hand board edge, and measures the volume of
+  jack it meets. **Pass is zero.**
+- **Positive control:** the same plug from the opposite side must collide. If it does not, the
+  test is not seeing the jack.
+
+| Board | J1 from the right | J1 control, from the left | Result |
+|---|---|---|---|
+| rev F | 0.00 mm³ | 33.82 mm³ | pass |
+| **rev E as fabricated** | **33.82 mm³** | **0.00 mm³** | **fail, exit 1** |
+
+J2 passes on both (0.00 / 42.76 mm³), as it should: J2 was never wrong.
+
+**The enclosure script uses the same solids.** In rev F mode it imports `placed_jacks()` and (a)
+compares each typed jack datum against the model — J1 axis y and z, mouth x, body height; J2 axis
+y and z, nose x; the hat's right edge against the board file's `Edge.Cuts` — and (b) intersects
+the real jack bodies with the case **and the whole lid, lips included**, and the seated plugs with
+the jack and with the case. The typed numbers survive only because `verify_enclosure.py` must run
+without OCP; they are now checked, not trusted.
+
+⚠️ **This closes two cautions that STATUS carried**: the J2 axis height (`HAT_TOP + 2.50`) was "an
+assumed number", and J1's old `-116.56` was a body centre. Both jacks' datums are now CUI's.
+
+**And the lesson repeated itself once more, inside this very change.** The first version of
+`pcb/post.py`'s back-side check compared J3/J4 against pcbnew's own flip by **pad positions and
+graphic extents** — and passed, on a footprint whose stored orientation was wrong by 180°. KiCad
+stores a back-side footprint as a top-to-bottom mirror; a left-to-right flip is that plus 180° of
+rotation, and the generator had written the mirror without the rotation. Every pad landed in the
+right hole, so every comparison agreed. **The 3D render caught it**: the socket bodies drew most of
+a socket length away from their pads. The check now compares orientation too. *Agreement at the endpoints is not
+agreement in the representation* — and a centroid row or a 3D model is driven by the
+representation.
+
+### 15.3 How to order it
+
+Regenerate, or use the committed outputs — they are the same thing:
+
+```
+cd pcb
+python3 gen_pcb.py
+KICAD_PYTHON post.py
+~/.venvs/cad/bin/python check_jacks.py
+KICAD_PYTHON make_package.py
+```
+
+where `KICAD_PYTHON` is `/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3`
+on the Mac. `post.py` and `check_jacks.py` both exit non-zero on a failure; do not package past one.
+
+PCBWay's cart splits a turn-key order into two line items with separate uploads
+(`pcb/pcbway-order-YB1800644.md`):
+
+| Line item | Upload |
+|---|---|
+| PCB fabrication | `pcb/af4-trigger-hat-rev-F-GERBERS.zip` |
+| PCB assembly | `pcb/af4-trigger-hat-BOM.xlsx` and `pcb/af4-trigger-hat-centroid.xlsx` |
+
+Board: 57 × 50 mm, 2 layers, 1.6 mm, 1 oz, lead-free HASL or ENIG, quantity 5. Assembly: turn-key,
+17 SMD placements on the top face, 4 through-hole parts / 28 joints. `pcb/PCBWay-README.txt` rides
+in the Gerber zip and carries the rest. The rev E order was $169.95 delivered for five and shipped 12
+days after it was placed (§A3.2); nothing in rev F changes the BOM or the joint count.
+
+**Three engineer questions rev E drew, each pre-answered in rev F's package** (lesson 11 — every EQ
+restarts PCBWay's clock):
+
+1. *Slot widths 0.70 and 0.80 against a note saying 0.70.* The note now lists all three slot sizes
+   and says "as drawn".
+2. *Which holes are plated.* Separate PTH and NPTH files.
+3. *Which face J3/J4 go on.* In the copper layer, the centroid, the fab note and the silkscreen.
+
+Then: `docs/aF4-assembly-guide.md` for the build, with **`aF4-trigger-case-revF.stl`** and the
+shared lid. No panel jack, no soldering beyond the two Olimex headers.
+
+### 15.4 What rev F does not prove, and what it did not take
+
+- ⚠️ **No rev F board exists.** DRC is clean (0 errors, 0 unconnected, 35 warnings, all
+  silkscreen), the jacks pass against CUI's models, and both faces render correctly — but rev E
+  also passed everything it was checked against. **The first rev F order is the test.** Whoever
+  places it should inspect the assembly-sample photographs for exactly two things before
+  approving: both jack mouths at the board edge, both sockets under the board.
+- ⚠️ **The rev F case has not been printed.** The J1 hole and its U-recess are new geometry. The
+  recess is sized for a plug body up to **Ø11 mm**; a fatter moulded plug needs `J1_CBORE_D`
+  raised. The rev E boards' 12 V lead used a panel jack, so no 5.5 mm plug has ever been through
+  a wall of this case.
+- **CUI's STEP model is the authority here, and it is still a model.** It agrees with the
+  footprint, and the footprint's pin spacing agrees with Same Sky's own PCB drawing (§A4), but
+  nobody has put calipers on a PJ-079BH's bore axis.
+- **The clearance and creepage sweeps of §4.4 were not re-run.** The copper they measured —
+  GPIO32 track to J3 pad 4 at 0.245 mm, R1 pad 2 to the GNDP pour at 4.425 mm — is unchanged pad
+  for pad in the diff, and the standard DRC passes.
+- **`pcb/gen_pcb.py` now emits KiCad 9 format and reads the KiCad 9 footprint library.** Before
+  any rev F change was made, the ported script was run with rev E's placements and diffed against
+  the fabricated board: identical but for the C2/J3/J4 library drift above and the silkscreen
+  string. It no longer runs against KiCad 7.
+- **Not taken, from §A4's carried list:** C1's EOL replacement, R5 to 0.25 W (item 18), and
+  J1/J2 second-sourcing. None stops a board working; all three would change the BOM that was
+  priced and proven on rev E.
+- **The fitment dummy** (`hardware/enclosure/af4_hat_dummy_ocp.py`) still models rev E. It is
+  retired; `check_jacks.py` and the rev F enclosure checks do its job against the real models.
+
+### 15.5 What this does not change
+
+🚫 **The installed unit is rev E and stays rev E.** J1 dead, 12 V on the DC-099 panel jack, the
+case of §A4. Every standing instruction about that board holds — plug nothing into J1, raise
+nothing with PCBWay, never route the 12 V pair across the right-hand edge. Rev F is not a reason
+to touch a system that is working.
+
+The four spare rev E boards (item 26) are unaffected and remain rev E spares, repair and all.

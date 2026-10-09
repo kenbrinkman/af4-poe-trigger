@@ -16,15 +16,20 @@ WHAT IT CHECKS
     2. top of every standoff, read by a ray cast into the mesh
     3. no case material inside the hat's envelope or above the ESP32 up to the
        tallest measured part (point-in-mesh by ray parity)
-    4. the 3.5 mm and 12 V panel holes are open along their axes through the
-       +X wall, and the old J1 barrel hole is CLOSED (2026-09-18 change)
+    4. the jack holes through the +X wall, by board revision (BOARD_REV in the
+       parameters, set with AF4_BOARD_REV; default F):
+         rev F  J2 and the J1 barrel hole are open on their axes, the J1 plug
+                recess is open, and the wall is SOLID where rev E's panel jack went
+         rev E  J2 and the 12 V panel hole are open, and the old J1 barrel hole
+                is CLOSED (2026-09-18 change)
     5. hat board slab against the measured TALL_PARTS, and against the vendor mesh
     6. the lid label: rasterises the engraving out of the printed lid and matches it
        against all eight rotations/mirrors of the intended text (needs matplotlib;
        skipped, and said so, without it)
 
 USAGE (from hardware/enclosure/)
-    python3 verify_enclosure.py
+    python3 verify_enclosure.py                      # rev F case (aF4-trigger-case-revF.stl)
+    AF4_BOARD_REV=E python3 verify_enclosure.py      # the installed rev E case
     python3 verify_enclosure.py --script OTHER.py   # parameters from another version
 Runs in Kenny's Mac, the Mac-side session VM and the cloud container. Parameters are
 read from the parameter section of af4_enclosure_ocp.py, never retyped here.
@@ -102,13 +107,17 @@ def grid(x0, x1, y0, y1, z0, z1, step):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--script", default=os.path.join(HERE, "af4_enclosure_ocp.py"))
-    ap.add_argument("--case", default=os.path.join(HERE, "aF4-trigger-case.stl"))
+    ap.add_argument("--case", default=None,
+                    help="default: the export that matches BOARD_REV in the parameters")
     ap.add_argument("--lid", default=os.path.join(HERE, "aF4-trigger-lid.stl"))
     ap.add_argument("--esp", default=os.path.join(HERE, "..", "..", "reference", "vendor",
                                                   "ESP32-PoE-ISO_Rev_N.stl"))
     ap.add_argument("--step", type=float, default=1.0, help="sampling pitch, mm")
     args = ap.parse_args()
     P = load_params(args.script)
+    REV = P.get("BOARD_REV", "E")              # scripts older than the switch are rev E
+    if args.case is None:
+        args.case = os.path.join(HERE, "aF4-trigger-case%s.stl" % ("" if REV == "E" else "-rev" + REV))
     fails = []
 
     def chk(name, good, detail):
@@ -116,7 +125,8 @@ def main():
         if not good:
             fails.append(name)
 
-    print("verify_enclosure — parameters from %s" % os.path.basename(args.script))
+    print("verify_enclosure — parameters from %s, for a rev %s hat — %s"
+          % (os.path.basename(args.script), REV, os.path.basename(args.case)))
     print("  HAT_Z %.3f   IZ1 %.2f   external height %.1f"
           % (P["HAT_Z"], P["IZ1"], P["IZ1"] + P["LID_T"] - P["OZ0"]))
 
@@ -174,11 +184,15 @@ def main():
         "%d of %d samples inside" % (n, len(esp_env)))
 
     # ---- 4. jack holes open along their axes -------------------------------
-    for nm, y, z, d, x0 in (
-            ("J2 3.5 mm", P["J2_Y"], P["J2_AXIS_Z"], P["J2_HOLE_D"],
-             P["IX1"] - 0.5),
-            ("12 V panel", P["PJ_Y"], P["PJ_AXIS_Z"], P["PJ_HOLE_D"],
-             P["IX1"] - 0.5)):
+    holes = [("J2 3.5 mm", P["J2_Y"], P["J2_AXIS_Z"], P["J2_HOLE_D"], P["IX1"] - 0.5)]
+    if REV == "E":
+        holes.append(("12 V panel", P["PJ_Y"], P["PJ_AXIS_Z"], P["PJ_HOLE_D"], P["IX1"] - 0.5))
+    else:
+        holes.append(("J1 barrel", P["J1_Y"], P["J1_AXIS_Z"], P["J1_HOLE_D"], P["IX1"] - 0.5))
+        # the plug-body recess: outer J1_CBORE_T of the wall, full recess diameter
+        holes.append(("J1 plug recess", P["J1_Y"], P["J1_AXIS_Z"], P["J1_CBORE_D"],
+                      P["OX1"] - P["J1_CBORE_T"] + 0.2))
+    for nm, y, z, d, x0 in holes:
         pts = []
         for x in np.arange(x0, P["OX1"] + 0.5, 0.25):
             for ang in np.linspace(0, 2 * math.pi, 16, endpoint=False):
@@ -187,12 +201,22 @@ def main():
         n = int(inside(case, pts).sum())
         chk("%s hole open on axis z %.2f" % (nm, z), n == 0, "%d of %d samples blocked" % (n, len(pts)))
 
-    # the old J1 barrel hole must be GONE: solid wall the whole way across it
-    pts = [np.array([x, P["J1_OLD_Y"], P["J1_OLD_AXIS_Z"]]) + JIT
-           for x in np.arange(P["IX1"] + 0.3, P["OX1"] - 0.3, 0.25)]
-    n = int(inside(case, pts).sum())
-    chk("old J1 barrel hole is closed", n == len(pts),
-        "%d of %d samples are solid wall" % (n, len(pts)))
+    def solid_across(name, y, z, x1=None):
+        x1 = P["OX1"] - 0.3 if x1 is None else x1
+        pts = [np.array([x, y, z]) + JIT for x in np.arange(P["IX1"] + 0.3, x1, 0.1)]
+        n = int(inside(case, pts).sum())
+        chk(name, n == len(pts), "%d of %d samples are solid wall" % (n, len(pts)))
+    if REV == "E":
+        # the old J1 barrel hole must be GONE: solid wall the whole way across it
+        solid_across("old J1 barrel hole is closed", P["J1_OLD_Y"], P["J1_OLD_AXIS_Z"])
+    else:
+        # a rev F case has no panel jack: the wall is solid where rev E's went
+        solid_across("no panel-jack hole (that is the rev E case)", P["PJ_Y"], P["PJ_AXIS_Z"])
+        # and behind the recess there is still wall around the barrel hole:
+        # sampled between the two diameters, over the inner part of the wall only
+        solid_across("wall behind the J1 plug recess",
+                     P["J1_Y"] + (P["J1_HOLE_D"] + P["J1_CBORE_D"]) / 4, P["J1_AXIS_Z"] - 2.0,
+                     x1=P["OX1"] - P["J1_CBORE_T"] - 0.2)
 
     # ---- 5. hat slab vs the tall parts -------------------------------------
     for nm, x0, y0, x1, y1, tz in P["TALL_PARTS"]:
