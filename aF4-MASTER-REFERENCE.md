@@ -44,84 +44,85 @@ one pass.
 > 🔑 **Do not read this file whole.** Find the section here, then read only its
 > line range. Numbers drift — confirm with `grep -n "^### 2.4" <file>`.
 
-  - §A1 U1 is on the wrong footprint — the board cannot be built `[AUDIT]` — L132
-  - §A1.1 FIXED — a project-local footprint built from Panasonic's drawing — L150
-  - §A1.2 Rejected: `SO-4_4.4x4.3mm_P2.54mm`, matched on dimensions but not on pad shape — L173
-  - §A1.3 Isolation, re-derived `[AUDIT]` — L202
-  - §A2 `pcb/gen_pcb.py` says `SMAJ15A` for D2; everything else says `SMAJ13A` `[AUDIT]` — L224
-  - §A3 J3/J4 are built on the wrong face — the fab data cannot carry a THT mounting side `[EQ]` — L235
-  - §A3.1 Rework verified from photographs, and accepted with two defects open `[EQ] 2026-09-12` — L292
-  - §A3.2 The EQ closed and the order shipped `[EQ] 2026-09-14` — L340
-  - §A4 J1, the 12 V barrel jack, faces inboard on all five boards `[CAD] 2026-09-18` — L386
-- **§1 What the system must do** — L585
-  - §1.1 Requirements — L593
-  - §1.2 Measured facts about the port — L604
-  - §1.3 ⚠️ `[VENDOR] 2026-09-01` inD publishes THREE different hold times — L621
-  - §1.4 ✅ `[VENDOR] 2026-09-01` RESOLVED — and the assumption was backwards — L661
-- **§2 Circuit** — L690
-  - §2.1 Regulator — the calculation that matters — L737
-  - §2.2 Load on the 10.4 V rail — L770
-  - §2.3 PhotoMOS drive — L821
-  - §2.4 The GPIO13 problem — why the trigger is on GPIO32 — L846
-  - §2.5 Protection — L888
-  - §2.6 Indicator LEDs — L911
-- **§3 Bill of materials — with verification status** — L945
-  - §3.1 Sourcing traps recorded — L974
-  - §3.2 Bought separately (not on the board) — L982
-- **§4 Board** — L990
-  - §4.1 Geometry from vendor CAD `[CAD]` — L1008
-  - §4.2 Verification status of the board — L1018
-  - §4.3 Isolation — L1040
-  - §4.4 The ordered board re-checked on KiCad 9.0.7 `[MEAS] 2026-09-17` — L1053
-- **§5 Firmware** — L1088
-  - §5.1 The safety architecture — L1094
-  - §5.2 Timing check against the spec `[CALC]` — L1111
-  - §5.3 ✅ `[AUDIT]` The lockout did not survive a reboot — CLOSED 2026-09-01 — L1131
-  - §5.4 ✅ `[AUDIT]` The web server was a second, unauthenticated control path — CLOSED 2026-09-01 — L1155
-  - §5.5 ✅ The related hygiene problem — the worse one — CLOSED 2026-09-02 — L1166
-  - §5.6 `[AUDIT]` Held-high failure modes are bounded — the design's best safety property — L1184
-  - §5.7 Home Assistant integration — L1195
-- **§6 Enclosure** — L1276
-  - §6.1 The vertical stack — the governing dimension — L1284
-  - §6.2 Two details that are easy to lose — L1319
-  - §6.3 The hat collided with an Olimex capacitor — raised 1.5 mm `[MEAS] 2026-09-16` — L1337
-  - §6.4 Lid label turned to read portrait `2026-09-16` — L1450
-- **§7 Errors already found and fixed** — L1470
-  - §7.1 The inverse failure mode, named 2026-09-02 — L1505
-- **§8 Open items** — L1525
-  - §8.1 Commissioning gate (from `docs/aF4-assembly-guide.md` §6) — L1578
-- **§9 Repository map** — L1609
-  - §9.1 Toolchain constraints worth knowing — L1637
-  - §9.2 The toolchain under Claude Code on the Mac `[MEAS] 2026-09-17` — L1652
-- **§10 Audit status** — L1696
-  - §10.1 Still unverified after the audit — L1712
-  - §10.2 Bench work still unrun (`docs/aF4-meter-test-battery.md`) — L1746
-- **§11 The PoE board was replaced `[MEAS] 2026-09-18`** — L1758
-  - §11.1 Every board has two MACs, three apart, and the two systems use different ones — L1773
-  - §11.2 Home Assistant migrates the device; it does not need a delete and re-add — L1792
-  - §11.3 The OPNsense reservation is one line — L1814
-  - §11.4 The OTA password rotation, and the character that broke it — L1826
-  - §11.5 The standing corrections — L1851
-- **§12 Commissioning passed, end to end `[MEAS] 2026-09-18`** — L1873
-  - §12.1 Polarity, settled by meter — L1886
-  - §12.2 The numbers — L1897
-  - §12.3 The reef system is plumbed and running — L1934
-  - §12.4 What a manual feed deliberately does not touch — L1953
-  - §12.5 The decision taken, and the one question it opens — L1967
-  - §12.6 The standing corrections — L1981
-- **§13 The retired board was erased `[MEAS] 2026-09-19`** — L1997
-  - §13.1 Erase, don't overwrite — and verify by read-back — L2020
-  - §13.2 What survives, and what it means for reuse — L2036
-  - §13.3 The standing corrections — L2057
-- **§14 The case is closed, mounted, and the system is live `[MEAS] 2026-09-19`** — L2070
-  - §14.1 The 23:45 "missed feed(s)" alert was correct, and cannot recur — L2100
-  - §14.2 The standing corrections — L2118
-- **§15 Rev F: the board that works as ordered `[CAD] 2026-10-09`** — L2131
-  - §15.1 What changed, and what did not — L2142
-  - §15.2 The check that can fail — L2176
-  - §15.3 How to order it — L2217
-  - §15.4 What rev F does not prove, and what it did not take — L2256
-  - §15.5 What this does not change — L2283
+  - §A1 U1 is on the wrong footprint — the board cannot be built `[AUDIT]` — L133
+  - §A1.1 FIXED — a project-local footprint built from Panasonic's drawing — L151
+  - §A1.2 Rejected: `SO-4_4.4x4.3mm_P2.54mm`, matched on dimensions but not on pad shape — L174
+  - §A1.3 Isolation, re-derived `[AUDIT]` — L203
+  - §A2 `pcb/gen_pcb.py` says `SMAJ15A` for D2; everything else says `SMAJ13A` `[AUDIT]` — L225
+  - §A3 J3/J4 are built on the wrong face — the fab data cannot carry a THT mounting side `[EQ]` — L236
+  - §A3.1 Rework verified from photographs, and accepted with two defects open `[EQ] 2026-09-12` — L293
+  - §A3.2 The EQ closed and the order shipped `[EQ] 2026-09-14` — L341
+  - §A4 J1, the 12 V barrel jack, faces inboard on all five boards `[CAD] 2026-09-18` — L387
+- **§1 What the system must do** — L586
+  - §1.1 Requirements — L594
+  - §1.2 Measured facts about the port — L605
+  - §1.3 ⚠️ `[VENDOR] 2026-09-01` inD publishes THREE different hold times — L622
+  - §1.4 ✅ `[VENDOR] 2026-09-01` RESOLVED — and the assumption was backwards — L662
+- **§2 Circuit** — L691
+  - §2.1 Regulator — the calculation that matters — L738
+  - §2.2 Load on the 10.4 V rail — L771
+  - §2.3 PhotoMOS drive — L822
+  - §2.4 The GPIO13 problem — why the trigger is on GPIO32 — L847
+  - §2.5 Protection — L889
+  - §2.6 Indicator LEDs — L912
+- **§3 Bill of materials — with verification status** — L946
+  - §3.1 Sourcing traps recorded — L975
+  - §3.2 Bought separately (not on the board) — L983
+- **§4 Board** — L991
+  - §4.1 Geometry from vendor CAD `[CAD]` — L1009
+  - §4.2 Verification status of the board — L1019
+  - §4.3 Isolation — L1041
+  - §4.4 The ordered board re-checked on KiCad 9.0.7 `[MEAS] 2026-09-17` — L1054
+- **§5 Firmware** — L1089
+  - §5.1 The safety architecture — L1095
+  - §5.2 Timing check against the spec `[CALC]` — L1112
+  - §5.3 ✅ `[AUDIT]` The lockout did not survive a reboot — CLOSED 2026-09-01 — L1132
+  - §5.4 ✅ `[AUDIT]` The web server was a second, unauthenticated control path — CLOSED 2026-09-01 — L1156
+  - §5.5 ✅ The related hygiene problem — the worse one — CLOSED 2026-09-02 — L1167
+  - §5.6 `[AUDIT]` Held-high failure modes are bounded — the design's best safety property — L1185
+  - §5.7 Home Assistant integration — L1196
+- **§6 Enclosure** — L1277
+  - §6.1 The vertical stack — the governing dimension — L1285
+  - §6.2 Two details that are easy to lose — L1320
+  - §6.3 The hat collided with an Olimex capacitor — raised 1.5 mm `[MEAS] 2026-09-16` — L1338
+  - §6.4 Lid label turned to read portrait `2026-09-16` — L1451
+- **§7 Errors already found and fixed** — L1471
+  - §7.1 The inverse failure mode, named 2026-09-02 — L1506
+- **§8 Open items** — L1526
+  - §8.1 Commissioning gate (from `docs/aF4-assembly-guide.md` §6) — L1579
+- **§9 Repository map** — L1610
+  - §9.1 Toolchain constraints worth knowing — L1638
+  - §9.2 The toolchain under Claude Code on the Mac `[MEAS] 2026-09-17` — L1653
+- **§10 Audit status** — L1697
+  - §10.1 Still unverified after the audit — L1713
+  - §10.2 Bench work still unrun (`docs/aF4-meter-test-battery.md`) — L1747
+- **§11 The PoE board was replaced `[MEAS] 2026-09-18`** — L1759
+  - §11.1 Every board has two MACs, three apart, and the two systems use different ones — L1774
+  - §11.2 Home Assistant migrates the device; it does not need a delete and re-add — L1793
+  - §11.3 The OPNsense reservation is one line — L1815
+  - §11.4 The OTA password rotation, and the character that broke it — L1827
+  - §11.5 The standing corrections — L1852
+- **§12 Commissioning passed, end to end `[MEAS] 2026-09-18`** — L1874
+  - §12.1 Polarity, settled by meter — L1887
+  - §12.2 The numbers — L1898
+  - §12.3 The reef system is plumbed and running — L1935
+  - §12.4 What a manual feed deliberately does not touch — L1954
+  - §12.5 The decision taken, and the one question it opens — L1968
+  - §12.6 The standing corrections — L1982
+- **§13 The retired board was erased `[MEAS] 2026-09-19`** — L1998
+  - §13.1 Erase, don't overwrite — and verify by read-back — L2021
+  - §13.2 What survives, and what it means for reuse — L2037
+  - §13.3 The standing corrections — L2058
+- **§14 The case is closed, mounted, and the system is live `[MEAS] 2026-09-19`** — L2071
+  - §14.1 The 23:45 "missed feed(s)" alert was correct, and cannot recur — L2101
+  - §14.2 The standing corrections — L2119
+- **§15 Rev F: the board that works as ordered `[CAD] 2026-10-09`** — L2132
+  - §15.1 What changed, and what did not — L2143
+  - §15.2 The check that can fail — L2177
+  - §15.3 How to order it — L2218
+  - §15.4 What rev F does not prove, and what it did not take — L2257
+  - §15.5 What this does not change — L2284
+- **§16 ESPHome 2026.9.1 went on over OTA `[MEAS] 2026-10-12`** — L2295
 
 <!-- /SECTION-INDEX -->
 
@@ -1661,7 +1662,7 @@ project. Each line below was checked on the Mac on 2026-09-17.
 | `kicad-cli` | `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli` — **not on `PATH`** | has `pcb drc`, `pcb export`, `pcb render` |
 | `pcbnew` Python module | KiCad's bundled Python: `/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3` (3.9) | `import pcbnew` → 9.0.7 |
 | `cadquery-ocp` 8.0.1 + numpy 2.5.3, trimesh, matplotlib | venv `~/.venvs/cad` (Python 3.14) | `verify_enclosure.py` **ALL CHECKS PASSED**, label rot 180 IoU 0.72 |
-| ESPHome **2026.8.2** | `/opt/homebrew/bin/esphome` | `esphome config firmware/af4-feeder.yaml` → *Configuration is valid* (one expected warning: GPIO12 strapping pin — the Olimex PHY power pin) |
+| ESPHome **2026.9.0** | `/opt/homebrew/bin/esphome` | `esphome config firmware/af4-feeder.yaml` → *Configuration is valid* (one expected warning: GPIO12 strapping pin — the Olimex PHY power pin) |
 | `gh` | `/opt/homebrew/bin/gh`, logged in as `kenbrinkman` | `gh auth status` |
 | Home Assistant | MCP server attached to the Claude Code session | live state and automations readable (§5.7) |
 
@@ -2288,3 +2289,32 @@ nothing with PCBWay, never route the 12 V pair across the right-hand edge. Rev F
 to touch a system that is working.
 
 The four spare rev E boards (item 26) are unaffected and remain rev E spares, repair and all.
+
+---
+
+## 16. ESPHome 2026.9.1 went on over OTA `[MEAS] 2026-10-12`
+
+The Device Builder offered an update; it was installed from the Device Builder at 12:54 and read
+back from Home Assistant 30 s later. Routine, and recorded for the two things it turned up.
+
+| | Before | After |
+|---|---|---|
+| `sensor.af4_feeder_esphome_version` | 2026.9.0, built `2026-09-23 18:48:36`, config hash `0x0a589fd0` | **2026.9.1**, built `2026-10-12 12:54:20`, config hash `0x79506233` |
+| Uptime | 256 382 s | 4.8 s at the read |
+| `binary_sensor.af4_feeder_feed_lockout` | off since 11:35 | off |
+| Schedule, both automations | on | on |
+
+- **The window was chosen, not lucky.** Slot 1 had fired at 11:30 and its lockout cleared at
+  11:35; the next slot was 14:55. A reboot outside the 310 s cycle leaves `feed_in_flight` false,
+  so no recovery lockout is served — which is what the state shows (§5.2, lesson 7).
+- ⚠️ **The 2026-09-23 build was never written down.** `STATUS.md` carried the 09-18 build until
+  today. Someone installed 2026.9.0 from the Device Builder on 09-23 and the record missed it —
+  lesson 8 again, in the harmless direction.
+- **The nested `clk:` ethernet block survives the 2026.9 line**, twice now. The board came back
+  on `[lan-ip]` both times.
+- **Not established:** whether the config-hash change means the Device Builder YAML differs from
+  `firmware/af4-feeder.yaml`, or only that the hash covers the ESPHome version. The Device Builder
+  copy was not diffed today; it was byte-identical on 09-18 (§11.4).
+- **Not established at the time of writing:** a feed on 2026.9.1. The first is the 14:55 slot.
+- The local ESPHome on the Mac is now **2026.9.0** (§9.2 read 2026.8.2 until today); `esphome config` still
+  reports *Configuration is valid* with the one expected GPIO12 warning.

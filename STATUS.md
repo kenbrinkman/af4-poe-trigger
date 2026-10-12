@@ -1,14 +1,14 @@
 # STATUS — aF4 PoE Trigger
 
-**Rewritten 2026-10-09.** The only live-status document in this project. Rewrite it;
+**Rewritten 2026-10-12.** The only live-status document in this project. Rewrite it;
 never append to it. If it passes ~120 lines, something in it belongs in `aF4-MASTER-REFERENCE.md`.
 
 ## Phase
 
 **🟢 LIVE and feeding.** The installed unit — a **rev E** board with the panel-jack repair — has
 run since 2026-09-18 and Kenny reports it has worked perfectly. Read from Home Assistant
-2026-10-09: schedule on, both automations on, `counter.reef_af4_feeds_today` counting confirmed
-feeds every day of the ten the recorder still holds, **4 of 4 on each of 10-06, 10-07 and 10-08**.
+2026-10-12 12:54: schedule on, both automations on, lockout off, one feed counted (the 11:30
+slot), next 14:55. On 2026-10-09 the counter showed **4 of 4 on each of 10-06, 10-07 and 10-08**.
 
 **🟡 Rev F exists in the repo and has never been built.** It is the board a stranger can order:
 J1 facing outward, J3/J4 on the back face in the fab data, the silkscreen corrected, and a case
@@ -18,7 +18,7 @@ with the J1 hole to match. Verified against KiCad 9 DRC and the manufacturer's 3
 | | |
 |---|---|
 | Installed board | **Rev E**, commissioned 6.1–6.8 (§12), case closed and wall-mounted (§14). J1 dead, 12 V on the DC-099 panel jack (§A4) |
-| ESP32 / firmware | Online at `[lan-ip]` as of 09-19; firmware build `2026-09-18 18:07:52`. Not re-read today |
+| ESP32 / firmware | Online at `[lan-ip]`, read 2026-10-12. ESPHome **2026.9.1**, build `2026-10-12 12:54:20` — a Device Builder OTA from 2026.9.0 (build `2026-09-23 18:48:36`), lockout off and schedule on afterwards |
 | HA | Schedule **on**. `input_number.reef_af4_feeds_per_day` = **4** (it was 2 at go-live). Slot 1 = 11:30, slot 2 = 14:55 |
 | **Rev F board** | `pcb/af4-trigger-hat.kicad_pcb`, `pcb/af4-trigger-hat-rev-F-GERBERS.zip`, BOM and centroid `.xlsx`. DRC 0 errors / 0 unconnected; `check_jacks.py` passes — and fails on rev E, as it must |
 | **Rev F case** | `hardware/enclosure/aF4-trigger-case-revF.stl`. All script checks and `verify_enclosure.py` pass. **Unprinted.** Lid is the existing lid |
@@ -29,7 +29,8 @@ board; ordering it is the only test it has not had.
 
 ## What you may trust
 
-- **The installed unit, and every number in §12.** Unchanged by anything done on 2026-10-09.
+- **The installed unit, and every number in §12.** The hardware is untouched; the firmware went
+  from ESPHome 2026.9.0 to 2026.9.1 over OTA on 2026-10-12 and came back clean. → §16
 - **That the installed case is untouched by the rev F work.** The enclosure script in
   `AF4_BOARD_REV=E` mode reproduces both committed STLs byte for byte. → §15.1
 - **That rev F differs from the fabricated board only where intended** — J1, the `+12V_RAW`
@@ -52,6 +53,10 @@ board; ordering it is the only test it has not had.
   recess assumes a plug body ≤ Ø11 mm.
 - ⚠️ **That the aF4's internal schedule resumes when the link cable comes out.** Still
   unverified. → item 31
+- ⚠️ **That 2026.9.1 has fed.** Verified by state after the reboot, not by a feed. The first is
+  the 14:55 slot on 2026-10-12: `counter.reef_af4_feeds_today` should read 2 after it. → §16
+- ⚠️ **That the Device Builder YAML still matches the repo.** The config hash changed across the
+  update, which may only be the version; the copy was not diffed. → §16
 - ⚠️ **2026-10-03 shows one counted feed**, between days of two and days of three. Not examined:
   the schedule was being changed that week (2/day → 3 → 4), so it may be a setting and not a
   miss. Check the watchdog's 23:45 log for that day before calling it either.
@@ -96,11 +101,10 @@ board; ordering it is the only test it has not had.
 flags) and **19** (silkscreen, for boards not yet made). → §15
 **Out of scope**, decided 2026-09-01: eWeLink → Home Assistant integration.
 
-## Last session — 2026-10-09
+## Last session — 2026-10-12
 
-Kenny asked for the files to be made orderable by someone else. The board generator was ported to
-KiCad 9 and proven to reproduce rev E before anything changed; then rev F: J1 to rotation 90 at
-the right-hand edge, J3/J4 to the back face, `check_jacks.py` written and shown to fail on rev E,
-the fab package regenerated with separate drill files and a centroid that carries the mounting
-face, the enclosure given a `BOARD_REV` switch and a rev F case, and the docs marked rev E / rev F
-throughout (§15). The installed unit was not touched; Home Assistant was read, not written.
+The Device Builder offered ESPHome 2026.9.1. Checked first: the board was already on 2026.9.0,
+the repo YAML validated locally, and the feed window was clear (11:30 done, 14:55 next). Kenny
+installed it from the Device Builder; Home Assistant showed the board back on `[lan-ip]` on
+the new build within 30 s, lockout off, schedule on. The read also showed a 2026-09-23 build the
+record had missed (§16). Home Assistant was read, not written.
