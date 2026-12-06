@@ -100,8 +100,6 @@ board; ordering it is the only test it has not had.
 | # | Item | Blocks |
 |---|---|---|
 | 32 | **Install the §17 firmware.** Paste `firmware/af4-feeder.yaml` into the Device Builder, install outside a feed window, then read the version sensor, the lockout and the next feed | The boot-safety gap stays open until then |
-| 33 | **Choose a licence.** The repo has none, so nobody may legally build from it. Kenny's decision | Reuse by anyone else |
-| 34 | **Personal data in the public history**: commit author addresses, a name inside the quoted-BOM `.xls`, and the old network details. Removing them means rewriting history and a force push. Kenny's decision | No |
 | — | **Fabricate rev F**, if and when a board is wanted. It is the only thing that proves §15 | Nothing — the installed unit does not need it |
 | 31 | **Confirm the feeder's internal schedule resumes once the link cable is pulled.** Bites the next time the board is out of service for more than a day | No |
 | 26 | **Inspect the other four rev E hats** — J3/J4 joints ungraded, D3/D5 untested | No |
@@ -110,6 +108,9 @@ board; ordering it is the only test it has not had.
 | 18 | R5 to 0.25 W — not taken into rev F, to keep the proven BOM | No |
 | — | Bench leftovers: A4's V_loaded half, A5 under power, B1/B2, B3 | No |
 
+**Closed 2026-12-06:** item **33** (MIT, `LICENSE`) and item **34** (history rewritten: author
+addresses, network details, the PCBWay contact and the old credentials are gone from every
+commit; hashes cited before 2026-12-06 no longer resolve). → §17.5
 **Closed 2026-10-09, in rev F:** items **24** (socket face in the fab data), **22** (J2 exclude
 flags) and **19** (silkscreen, for boards not yet made). → §15
 **Out of scope**, decided 2026-09-01: eWeLink → Home Assistant integration.

@@ -60,6 +60,10 @@ assembly line item. Print `hardware/enclosure/aF4-trigger-case-revF.stl` and
 - AQY212 PhotoMOS STEP: Panasonic
 - aF4 / inD connect product docs: [inD aquatics](https://www.indaquatics.com/products/af4)
 
+## Licence
+
+MIT — see `LICENSE`. It covers the firmware, the scripts, the board design and the enclosure. Vendor files are not included and keep their own terms.
+
 ## Key trigger rules (inD 0-10V spec)
 
 Feed triggers on ≥9V held ≥15s (inD publishes 6s/10s/15s across three guides — design to the longest); feeds ≥5 min apart; port must see ~0V for >60s to re-arm. Connecting the link port **overrides the aF4's internal 24h schedule** — an offline ESP32 means no feeding at all. Measured OEM dongle trigger voltage 10.37V open-circuit (don't feed raw 12V).
