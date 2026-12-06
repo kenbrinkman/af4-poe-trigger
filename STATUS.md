@@ -35,6 +35,9 @@ board; ordering it is the only test it has not had.
 
 ## What you may trust
 
+- **That the §17 build feeds.** The 18:00 slot on 2026-12-06 was pressed, the board raised its
+  lockout at 18:00:00.3 and Home Assistant counted it. Read at 18:01, inside the cycle: the
+  lockout's release at about 18:05 was not read.
 - **The installed unit, and every number in §12.** The hardware is untouched. It has fed four
   times a day on firmware up to ESPHome 2026.11.2.
 - **That the repo YAML before the §17 change is what the board runs**, to the extent of one copy:
@@ -63,8 +66,6 @@ board; ordering it is the only test it has not had.
   unverified. → item 31
 - ⚠️ **That the boot-recovery lockout now covers a power loss in the first minute of a feed.**
   The fix is installed and untested: the test is a PoE cut inside a real feed. → §17.1
-- ⚠️ **That the new build has fed.** Read by state 12 minutes after the install, before any feed.
-  The first is the 18:00 slot on 2026-12-06.
 - ⚠️ **That the old credentials in git history are dead.** The record says all three were
   rotated (item 16); it was not re-tested on 2026-12-06.
 - ⚠️ **2026-10-03 shows one counted feed**, between days of two and days of three. Not examined:
@@ -99,7 +100,6 @@ board; ordering it is the only test it has not had.
 
 | # | Item | Blocks |
 |---|---|---|
-| 32 | **Read the first feed on the §17 firmware** (18:00 on 2026-12-06), then close. Installed 2026-12-06 15:50 | No |
 | — | **Fabricate rev F**, if and when a board is wanted. It is the only thing that proves §15 | Nothing — the installed unit does not need it |
 | 31 | **Confirm the feeder's internal schedule resumes once the link cable is pulled.** Bites the next time the board is out of service for more than a day | No |
 | 26 | **Inspect the other four rev E hats** — J3/J4 joints ungraded, D3/D5 untested | No |
