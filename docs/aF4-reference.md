@@ -148,9 +148,9 @@ an offline ESP32 skips the feed instead of firing a press into the void; offline
 reads `unavailable`, which fails the check correctly.
 
 Networking: the board pulled a new DHCP lease after flashing (.230 → .55),
-which broke HA's cached discovery with `Errno 113`. Fixed 2026-07-18: Ethernet
-MAC `xx:xx:xx:xx:xx:D7` reserved at [lan-ip] in OPNsense dnsmasq (host
-override `af4-feeder`, no client identifier — MAC match only).
+which broke HA's cached discovery with `Errno 113`. Fixed 2026-07-18 with a
+DHCP reservation against the Ethernet MAC (host override `af4-feeder`, no
+client identifier — MAC match only).
 
 - Feeder has no feedback channel — the 0-10V port is input-only. Everything above confirms the pulse was *sent*, never that food came out. The case that matters is an over-temperature fault: it stops the feeder, **never self-clears**, and is invisible to HA — the ESP32 would pulse, the lockout would assert, the counter would increment and the watchdog would stay quiet. A power-monitoring smart plug on the 12V supply is the only way to infer real feed-motor activity short of opening the unit
 
