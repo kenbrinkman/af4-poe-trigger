@@ -10,10 +10,11 @@ run since 2026-09-18 and Kenny reports it has worked perfectly. Read from Home A
 2026-12-06 12:33: schedule on, four feeds a day (11:30, 14:55, 18:00, 21:00), lockout off, the
 11:30 feed confirmed and counted, next 14:55.
 
-**🟡 A firmware change is in the repo and not on the board.** `firmware/af4-feeder.yaml` gained
-`preferences: flash_write_interval: 100ms` and `safe_mode:` on 2026-12-06. It validates and
-compiles locally on ESPHome 2026.11.1. Until Kenny pastes it into the Device Builder and installs
-it, the board runs the old config and the boot-safety gap in §17.1 is open. → §17
+**🟢 The §17 firmware is installed.** Kenny installed it from the Device Builder on 2026-12-06;
+Home Assistant read build `2026-12-06 15:50:05` (ESPHome 2026.11.2, config hash `0xe72e1c60`) at
+16:03 with the board online 12 minutes, lockout off, schedule on, next feed 18:00. The build time
+is after the change was pushed; the hash cannot be compared with a local compile, so that the
+build contains `flash_write_interval` and `safe_mode` rests on Kenny having pasted the repo file. → §17
 
 **🟡 Rev F exists in the repo and has never been built.** It is the board a stranger can order:
 J1 facing outward, J3/J4 on the back face in the fab data, the silkscreen corrected, and a case
@@ -23,7 +24,7 @@ with the J1 hole to match. Verified against KiCad 9 DRC and the manufacturer's 3
 | | |
 |---|---|
 | Installed board | **Rev E**, commissioned 6.1–6.8 (§12), case closed and wall-mounted (§14). J1 dead, 12 V on the DC-099 panel jack (§A4) |
-| ESP32 / firmware | Online, read 2026-12-06. ESPHome **2026.11.2**, build `2026-12-02 11:44:55`, config hash `0xe88f04a0`. The builds between 2026-10-12 and this one were not recorded here. **Does not yet carry the §17 change** |
+| ESP32 / firmware | Online, read 2026-12-06 16:03. ESPHome **2026.11.2**, build `2026-12-06 15:50:05`, config hash `0xe72e1c60` — the §17 change, installed by Kenny from the Device Builder |
 | HA | Schedule **on**. `input_number.reef_af4_feeds_per_day` = **4** (it was 2 at go-live). Slots 11:30, 14:55, 18:00, 21:00 |
 | **Rev F board** | `pcb/af4-trigger-hat.kicad_pcb`, `pcb/af4-trigger-hat-rev-F-GERBERS.zip`, BOM and centroid `.xlsx`. DRC 0 errors / 0 unconnected; `check_jacks.py` passes — and fails on rev E, as it must |
 | **Rev F case** | `hardware/enclosure/aF4-trigger-case-revF.stl`. All script checks and `verify_enclosure.py` pass. **Unprinted.** Lid is the existing lid |
@@ -60,11 +61,10 @@ board; ordering it is the only test it has not had.
   recess assumes a plug body ≤ Ø11 mm.
 - ⚠️ **That the aF4's internal schedule resumes when the link cable comes out.** Still
   unverified. → item 31
-- ⚠️ **That the boot-recovery lockout covers a power loss in the first minute of a feed.** It
-  does not on the installed firmware: the flag reaches flash up to 60 s late. Fixed in the repo,
-  not flashed. → §17.1
-- ⚠️ **That the §17 firmware behaves on the board.** Compiled, never run. The first install
-  should be made outside a feed window, and the first feed after it read from Home Assistant.
+- ⚠️ **That the boot-recovery lockout now covers a power loss in the first minute of a feed.**
+  The fix is installed and untested: the test is a PoE cut inside a real feed. → §17.1
+- ⚠️ **That the new build has fed.** Read by state 12 minutes after the install, before any feed.
+  The first is the 18:00 slot on 2026-12-06.
 - ⚠️ **That the old credentials in git history are dead.** The record says all three were
   rotated (item 16); it was not re-tested on 2026-12-06.
 - ⚠️ **2026-10-03 shows one counted feed**, between days of two and days of three. Not examined:
@@ -99,7 +99,7 @@ board; ordering it is the only test it has not had.
 
 | # | Item | Blocks |
 |---|---|---|
-| 32 | **Install the §17 firmware.** Paste `firmware/af4-feeder.yaml` into the Device Builder, install outside a feed window, then read the version sensor, the lockout and the next feed | The boot-safety gap stays open until then |
+| 32 | **Read the first feed on the §17 firmware** (18:00 on 2026-12-06), then close. Installed 2026-12-06 15:50 | No |
 | — | **Fabricate rev F**, if and when a board is wanted. It is the only thing that proves §15 | Nothing — the installed unit does not need it |
 | 31 | **Confirm the feeder's internal schedule resumes once the link cable is pulled.** Bites the next time the board is out of service for more than a day | No |
 | 26 | **Inspect the other four rev E hats** — J3/J4 joints ungraded, D3/D5 untested | No |
