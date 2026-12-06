@@ -155,14 +155,15 @@ Every one of these has actually cost time here.
 - **The ESPHome Device Builder copy of the YAML**, and its own secrets store. See §4.3 above.
 - **The PCBWay order page** — the only reliable signal for fabrication progress. PCBWay does
   not reliably announce an engineer question *or* its closure by email; the EQ counter
-  returning to 0 is the signal. Rep on this order: the PCBWay representative, `[pcbway-contact]`.
-- **Network placement.** The board sits on PoE in the reef sump area, at `[lan-ip]`,
-  reserved in OPNsense dnsmasq against MAC `xx:xx:xx:xx:xx:C3`.
+  returning to 0 is the signal.
+- **Network placement.** The board sits on PoE in the reef sump area with a DHCP reservation
+  against its Ethernet MAC. The address and MAC are kept out of this public repo; they are in
+  the private reef project (`systems/feeding.md` there).
 
 ## 6. Working rules
 
 - **Git:** read `docs/git-rules.md` before any git work. The short version: commit directly —
-  no delete grant is needed under Claude Code on the Mac. The session pushes too: `git remote -v`
+  no delete grant is needed under Claude Code. The session pushes too: `git remote -v`
   first, `git push` or `git push origin main` only, output reported word for word; force and
   delete pushes stay on the ask list. Never write a `commit-*.sh`. Never put assistant attribution in a commit message
   (`.claude/settings.json` turns it off; a `commit-msg` hook is the backstop).

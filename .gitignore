@@ -32,3 +32,7 @@ pcb/gerbers/
 
 # Claude Code per-user overrides — personal, not shared
 .claude/settings.local.json
+
+# KiCad per-user state — regenerated on open
+pcb/*.kicad_prl
+pcb/fp-info-cache

@@ -110,8 +110,8 @@ Build/flash workflow: `firmware/af4-feeder.yaml` in this folder is the **source 
 truth**. The ESPHome Device Builder (Docker on the Unraid server, port 6052)
 holds its own copy — paste changes there manually, then Install → Wirelessly.
 First flash was USB via web.esphome.io (factory .bin); everything since is OTA
-(enclosure has no USB cutout). IP [lan-ip] reserved in OPNsense dnsmasq
-against Ethernet MAC `xx:xx:xx:xx:xx:C3`.
+(enclosure has no USB cutout). The board has a DHCP reservation against its
+Ethernet MAC; the address is not kept in this public repo.
 
 **Helpers + automation (HA):**
 

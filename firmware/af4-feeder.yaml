@@ -11,7 +11,7 @@
 # role, not shared with UEXT. Do not move this back to GPIO13.
 #
 # All feeder timing rules are enforced ON-DEVICE. Home Assistant is scheduler only:
-# it presses button.af4_feed and nothing else.
+# it presses button.af4_feeder_feed and nothing else.
 #
 # TIMING, corrected 2026-09-01. inD publishes THREE different hold times across
 # their own guides:
@@ -30,8 +30,9 @@
 # feed_in_flight is set when the pulse starts and cleared when the lockout ends,
 # so a reboot mid-cycle is detected on boot and serves a 300s recovery lockout.
 # It costs nothing in the normal case — a clean boot leaves the flag false.
+# The flag only protects if it reaches flash at once: see `preferences:` below.
 #
-# See aF4-reference.md, aF4-pcb-notes.md and aF4-assembly-guide.md.
+# See docs/aF4-reference.md, docs/aF4-pcb-notes.md and docs/aF4-assembly-guide.md.
 
 substitutions:
   device_name: af4-feeder
@@ -73,6 +74,21 @@ ethernet:
 
 logger:
   level: INFO
+
+# BOOT SAFETY depends on this. ESPHome batches restore_value writes and commits
+# them every 60 s by default, so feed_in_flight would not be on flash during the
+# 20 s pulse or the 40 s after it: a power blip or crash there booted with no
+# lockout. 100ms commits each change as good as at once (ESPHome 2026.11 turns
+# 0s into 1ms and warns). The flag changes twice per feed, which is nothing for
+# the flash. Added 2026-12-06.
+preferences:
+  flash_write_interval: 100ms
+
+# This board is PoE-only in a case with no USB cutout. Without safe mode a
+# firmware that boot-loops has no OTA rescue. After 10 failed boots it starts
+# with only the network and OTA; the feed pin is then never configured and R2
+# holds it low. Added 2026-12-06.
+safe_mode:
 
 # CREDENTIALS. All three live in secrets.yaml, which is gitignored. They were
 # committed here in plaintext until 2026-09-02, in a PUBLIC repo, and have been
